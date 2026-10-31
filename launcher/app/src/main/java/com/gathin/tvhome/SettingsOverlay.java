@@ -81,6 +81,12 @@ final class SettingsOverlay {
         return put(key, a);
     }
 
+    /** Replaces the whole overlay at once (the maintenance page writes a whole edited file). */
+    boolean replaceAll(JSONObject json) {
+        if (file == null) return false;
+        return write(json);
+    }
+
     /** Removes one key, keeping whatever else the file holds. Returns false when it could not be saved. */
     boolean remove(String key) {
         if (file == null) return false;

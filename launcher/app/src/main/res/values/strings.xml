@@ -139,4 +139,15 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+
+    <!-- The maintenance service (SettingsActivity, see Maintenance): a phone browser opens the
+         launcher over Wi-Fi and installs APKs, manages apps and edits config.json without adb. -->
+    <string name="cat_maintenance">Maintenance</string>
+    <string name="maint_service">Maintenance service</string>
+    <string name="maint_service_hint">Let a phone browser open this launcher over Wi-Fi: install APKs, manage apps, edit the theme. No adb needed.</string>
+    <string name="maint_qr">Phone QR code</string>
+    <string name="maint_qr_hint">Scan with the phone\'s camera, or type the address into its browser.</string>
+    <string name="maint_qr_title">Open on the phone</string>
+    <string name="maint_token_label">Pairing token: %1$s</string>
+    <string name="maint_not_on">Turn the maintenance service on first.</string>
 </resources>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>电视维护</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div id="tvline"><b>CleanXiaomiTV</b><span id="tvinfo">连接中…</span></div>
+  <div id="warn" class="warn hidden"></div>
+</header>
+
+<nav>
+  <button id="tab-apps" class="on">应用</button>
+  <button id="tab-install">安装</button>
+  <button id="tab-config">桌面设置</button>
+</nav>
+
+<main>
+  <!-- ---------- 应用 ---------- -->
+  <section id="sec-apps">
+    <input id="search" type="search" placeholder="搜索应用名或包名">
+    <div id="applist" class="list"><div class="empty">加载中…</div></div>
+  </section>
+
+  <!-- ---------- 安装 ---------- -->
+  <section id="sec-install" class="hidden">
+    <label class="drop" id="drop">
+      <input id="apkfile" type="file" accept=".apk" multiple hidden>
+      <b>选择 APK 安装</b><span>或把 APK 拖到这里 · 安装时电视上需用遥控器确认</span>
+    </label>
+    <div id="uploads"></div>
+  </section>
+
+  <!-- ---------- 桌面设置 ---------- -->
+  <section id="sec-config" class="hidden">
+    <div id="cfgform"><div class="empty">加载中…</div></div>
+    <div class="cfgbar">
+      <label class="chk"><input id="autolive" type="checkbox"> 保存后立即重启桌面生效</label>
+      <div class="btns">
+        <button id="cfgsave" class="primary">保存</button>
+        <button id="cfgreset">恢复默认</button>
+        <button id="cfgrestart">重启桌面</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

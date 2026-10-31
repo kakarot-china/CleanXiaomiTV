@@ -12,6 +12,12 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Weather on the home screen (Open-Meteo, see config.xml). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The maintenance page installs APKs through PackageInstaller; the system shows its own
+         confirmation dialog, and the one-time switch lives in the TV's settings, no adb involved. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The maintenance page lists every installed app; on Android 11+ that needs this, on the
+         Android 9 target TV the <queries> below already suffice. Never published, sideloaded only. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <!-- Android 11+ package visibility: lets the launcher list the TV apps it shows as tiles, and the
          apps that declare a module card (docs/specs/card.md). LAUNCHER and HOME cover phone-style
@@ -89,6 +95,11 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- Lands the PackageInstaller status callbacks (confirm dialog, success, failure) of the
+             maintenance service's installs and uninstalls; see MaintenanceReceiver. -->
+        <receiver
+            android:name=".MaintenanceReceiver"
+            android:exported="false" />
         <!-- Home button for remotes that send KEYCODE_ALL_APPS (Xiaomi). Opt-in: HOME_KEY_SERVICE=1
              build-and-install.sh; see HomeKeyService. -->
         <service

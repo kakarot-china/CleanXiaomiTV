@@ -81,6 +81,17 @@ tools\venv\Scripts\python.exe -I tools\tv.py 'settings put secure screensaver_co
 
 Everything is in [`launcher/app/src/main/res/values/config.xml`](launcher/app/src/main/res/values/config.xml): the dock apps, hidden apps, the weather city (Casablanca by default), `columns`, `grid_columns`, and switches for each feature (`home_photo`, `dream_photos`, `dream_athkar`, `home_prayer`, `dream_prayer`, `now_playing`, `include_phone_apps`, `icon_tile_banners`, `icon_tile_fill`). The athkar and prayer-time switches can also be flipped on the TV: Settings pill, then the On/Off rows at the bottom; that choice wins over `config.xml` and a theme. Rebuild with `launcher/build-and-install.sh`, or push a theme from [`themes/`](themes/) without rebuilding.
 
+## Maintain from a phone, without adb
+
+The launcher can host a small maintenance page itself: Settings → theme → **Maintenance** → turn the
+service on, and a QR code shows the address (`http://<tv-ip>:8355/?t=<token>`). Scanning it with a
+phone opens a page that installs APKs (the TV shows the system confirmation dialog for the remote),
+lists, launches and uninstalls apps, edits the same theme file the settings screen writes, uploads
+or deletes the wallpaper, and restarts the home screen. Everything under `/api` requires the token
+from the QR code; the service is off until switched on, and dies with the launcher process it lives
+in. What it deliberately cannot do is the shell-only work — per-user uninstalling of system apps,
+`pm clear`, restoring uninstalled system apps — which stays with adb and the debloat scripts.
+
 ## Undo
 
 ```bash

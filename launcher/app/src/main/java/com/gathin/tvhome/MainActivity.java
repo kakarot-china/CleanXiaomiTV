@@ -234,6 +234,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
+        // The phone-facing maintenance service rides in this process when switched on; bring it
+        // back the way the home screen itself comes back, after Android reclaimed the launcher.
+        Maintenance.ensureStarted(this);
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         Config cfg = Config.load(this);
         COLUMNS = cfg.columns;
@@ -919,6 +922,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addSettingsRow(rows, popup, R.drawable.ic_edit_dock, R.string.edit_dock, 1);
         addSettingsRow(rows, popup, R.drawable.ic_settings, R.string.system_settings, 2);
         if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.module_cards, 3);
+        addMaintenanceRow(rows);
         // Switches that stay on the TV (Config.setToggle); the screensaver reads them when it next starts.
         addSeparator(rows);
         Config cfg = Config.load(this);
@@ -986,6 +990,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             Config.setToggle(this, key, on[0]);
             show.run();
             if (changed != null) changed.accept(on[0]);
+        });
+        rows.addView(row);
+    }
+
+    /** Maintenance service switch: unlike the theme toggles it starts and stops the server live. */
+    private void addMaintenanceRow(LinearLayout rows) {
+        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(R.drawable.ic_maint);
+        ((TextView) row.findViewById(R.id.title)).setText(R.string.maint_service);
+        TextView status = row.findViewById(R.id.status);
+        View dot = row.findViewById(R.id.dot);
+        final boolean[] on = {Maintenance.isEnabled(this)};
+        Runnable show = () -> {
+            status.setText(on[0] ? R.string.toggle_on : R.string.toggle_off);
+            dot.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+        };
+        show.run();
+        row.setOnClickListener(v -> {
+            on[0] = !on[0];
+            Maintenance.setEnabled(this, on[0]);
+            show.run();
         });
         rows.addView(row);
     }
