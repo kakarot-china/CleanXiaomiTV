@@ -155,7 +155,9 @@ any violation drops that one card, with a log line and no other effect.
 
 - The launcher never installs, downloads, enables or disables anything, binds no service, loads no
   code, views or resources from a module beyond the one XML file and the label and artwork every
-  tile already uses, and has no network permission.
+  tile already uses. A card adds no permissions either: the card runs inside the launcher's process
+  and can only use what the launcher already holds for its own features (network and Wi-Fi state,
+  fine location over adb for the Wi-Fi name, Internet for the weather and the photo of the day).
 - Nothing is shown until the owner says so, and the answer is pinned to the signing key. The owner
   judges a package name and an app label; the launcher judges the digest.
 - A card can only make its own activity look different; it cannot start anything else. Launching it

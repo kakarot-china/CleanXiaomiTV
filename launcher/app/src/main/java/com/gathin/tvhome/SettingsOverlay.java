@@ -8,8 +8,12 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 /**
  * The owner's own launcher settings: the same config.json a pushed theme writes (see themes/README.md
@@ -26,6 +30,11 @@ final class SettingsOverlay {
     SettingsOverlay(Context ctx) {
         File dir = Config.dir(ctx);
         file = dir == null ? null : new File(dir, Config.FILE_NAME);
+    }
+
+    /** The overlay kept at an explicit file; the unit tests (src/test) use this. */
+    SettingsOverlay(File file) {
+        this.file = file;
     }
 
     boolean available() {
@@ -106,6 +115,24 @@ final class SettingsOverlay {
             Log.w(TAG, "writing " + file + ": " + e.getMessage());
             return false;
         }
-        return tmp.renameTo(file);
+        // Atomic replace: renameTo(2) semantics (replacing an existing file) hold on the TV's Linux,
+        // but not on Windows, where the rename of an existing target fails — Files.move with
+        // REPLACE_EXISTING keeps the single-call atomic swap on both.
+        try {
+            Files.move(tmp.toPath(), file.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        } catch (AtomicMoveNotSupportedException e) {
+            try {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (IOException e2) {
+                Log.w(TAG, "moving " + tmp + ": " + e2.getMessage());
+                return false;
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "moving " + tmp + ": " + e.getMessage());
+            return false;
+        }
     }
 }

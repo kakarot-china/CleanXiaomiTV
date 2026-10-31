@@ -14,11 +14,21 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 11+ package visibility: lets the launcher list the TV apps it shows as tiles, and the
-         apps that declare a module card (docs/specs/card.md). -->
+         apps that declare a module card (docs/specs/card.md). LAUNCHER and HOME cover phone-style
+         apps (side-loaded apps, the TV's own settings) probed by TvApps.launchables; without them
+         those queries silently return nothing on Android 11+. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -52,6 +62,24 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The launcher's own settings, listed in the TV's system Settings next to the built-in pages:
+             an activity answering this intent is picked up by every leanback settings app. There is
+             also a row for it in the home screen's Settings menu. Writes config.json; see SettingsOverlay. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:label="@string/theme_settings_title"
+            android:icon="@mipmap/ic_launcher"
+            android:banner="@drawable/banner"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_SETTINGS" />
             </intent-filter>
         </activity>
 

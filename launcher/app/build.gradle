@@ -38,11 +38,22 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests {
+            // The file helpers log through android.util.Log when a read fails; on the JVM the
+            // stub returns quietly instead of throwing "not mocked".
+            returnDefaultValues = true
+        }
+    }
 }
 
 dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'
-    // Test only (never in the APK): plain JVM tests for the module card validators, src/test.
+    // Test only (never in the APK): plain JVM tests for the module card validators and the
+    // config.json overlay, src/test. The real org.json shadows android.jar's stub, whose
+    // methods throw on the JVM.
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

@@ -2,6 +2,8 @@ tools/venv/
 tools/adbkey/
 tools/__pycache__/
 .tools/
+# scratch dumps and screenshots taken while debugging the TV stay local
+.tmp/
 launcher/.gradle/
 launcher/build/
 launcher/app/build/

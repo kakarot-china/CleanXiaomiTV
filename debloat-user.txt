@@ -1,0 +1,72 @@
+# My Xiaomi MiTV-MOOR2 (venom), Google TV / Android 11, firmware RTM5.220609.003.1300, 1.8 GB RAM.
+# What I disabled on my TV; nothing is uninstalled, tools/restore.sh brings it all back.
+#
+# Apply:   TV_HOST=<tv ip> tools/disable.sh debloat.txt
+# Undo:    TV_HOST=<tv ip> tools/restore.sh debloat.txt com.google.android.apps.tv.launcherx
+#
+# Kept on purpose: Chromecast (mediashell), firmware updates (updateservice, upgrader), Netflix,
+# YouTube, Mi Gallery / Mi Video player, Live TV (com.mitv.livetv owns the HDMI input switcher),
+# mitv.service, com.mitv.overseaservice, com.mediatek.*, com.mi.bluetooth, Gboard, Play Store/Services.
+
+# Xiaomi + Google telemetry
+com.miui.tv.analytics
+com.xiaomi.statistic
+com.xiaomi.tvqs.overseas
+com.google.android.feedback
+
+# Ad rows, promos and content providers on the home screen
+com.mitv.tvhome.oemtab
+com.mitv.tvhome.michannel
+com.mitv.tvhome.mitvplus
+com.mitv.tvhome.atv
+com.xm.webcontent
+com.google.android.partnersetup
+
+# Retail demo mode
+fusion.android.tv.demo
+
+# Xiaomi nagware and dead weight
+# com.xiaomi.mitv.tvmanager   # TV Manager: re-enabled 2026-10-19, its memory cleaner helps when the TV lags
+com.mitv.toolhouse
+com.xiaomo.tv.milegal
+android.autoinstalls.config.xiaomi.amelie
+
+# Mi Cast / Miracast: KEPT in this variant (user uses Mi Cast)
+# com.xiaomi.mitv.smartshare   # KEPT: Mi Cast / wireless display in use
+# com.xiaomi.wfdsinkhelperservice   # KEPT: Miracast sink in use
+
+# Google Assistant voice (not used)
+com.google.android.katniss
+com.google.android.tv.assistant
+
+# Preloaded apps not used
+com.google.android.youtube.tvmusic
+com.xiaomi.mimusic2
+com.google.android.play.games
+
+# Unused system leftovers (no visible change)
+com.android.printspooler
+com.android.dreams.basic
+com.android.dynsystem
+com.android.hotspot2.osulogin
+com.android.soundpicker
+com.android.wallpaperbackup
+com.android.settings.intelligence
+com.google.android.onetimeinitializer
+com.mediatek.android.leanbacklauncher.partnercustomizer
+# com.xiaomi.android.tvsetup.partnercustomizer   # kept: it opens Netflix / Prime from the remote's buttons
+com.mstar.android.tv.disclaimercustomization
+mediatek.factorymenu.ui
+
+# Calendar sync (nothing on the TV shows a calendar)
+com.android.providers.calendar
+com.google.android.syncadapters.calendar
+
+# Screen reader and text-to-speech (not used here)
+com.google.android.marvin.talkback
+com.google.android.tts
+
+# Not disabled here, on purpose: the setup wizard (com.google.android.tungsten.setupwraith) and the
+# factory test app (com.duokan.factorytest). Both answer Home, so with the stock launcher off they are what
+# the TV falls back to if this launcher is ever removed; disabling them can leave a TV with no Home at all.
+# If launcher/build-and-install.sh says the setup wizard still owns Home, see docs/TROUBLESHOOTING.md.

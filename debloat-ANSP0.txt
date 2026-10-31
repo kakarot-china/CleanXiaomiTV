@@ -1,0 +1,54 @@
+# MiTV-ANSP0 (jobs), China ROM, Android 9 (SDK 28), firmware 22.2.15.2499.
+# Adapted from debloat.txt (written for the international MOOR2): only packages that exist on this
+# TV, plus the China-ROM adware/telemetry twins. Mi Cast kept per user choice.
+# Nothing is uninstalled. Undo: TV_HOST=<ip> tools/restore.sh debloat-ANSP0.txt com.mitv.tvhome
+#
+# Kept on purpose: Mi Cast chain (com.xiaomi.mitv.smartshare, com.duokan.airkan.tvbox,
+# com.xiaomi.wfdsinkhelperservice, com.xiaomi.upnp, com.xiaomi.mi_connect_service), Mi account,
+# Mi Home (smarthome.tv), app store, TV Manager, firmware + codec updates, tvplayer (HDMI/tuner),
+# mitv.service, systemui, settings, eetv.litehome, mitv.debug (privacy page), Dangbei launcher.
+
+# ---- telemetry / analytics (from the original list where present) ----
+com.miui.tv.analytics
+com.xiaomi.statistic
+com.xm.webcontent
+
+# ---- telemetry / analytics, China ROM only ----
+com.miui.analytics
+com.xiaomi.tvqs
+com.xiaomi.mico.mqtt.service.application.tv
+com.xiaomi.mitv.csi
+com.mitv.cloudcontrol
+
+# ---- ads / content push ----
+com.duokan.videodaily
+com.xiaomi.mitv.tvpush.tvpushservice
+com.xiaomi.mibox.lockscreen
+com.mitv.shoplugin
+com.xiaomi.mitv.shop
+
+# ---- preloaded, unused ----
+com.cloudgame.plugin.mitv
+com.xiaomi.mibox.gamecenter
+com.xiaomi.gamecenter.sdk.service.mibox
+com.xiaomi.mitv.karaoke.service
+com.xiaomi.mimusic2
+
+# ---- voice assistant (user chose not to keep; remote voice button will stop working) ----
+com.xiaomi.voicecontrol
+com.xiaomi.wakeupservice
+
+# ---- AOSP leftovers (from the original list) ----
+com.android.printspooler
+com.android.dreams.basic
+com.android.wallpaperbackup
+com.android.providers.calendar
+
+# ---- disabled later, after the replacement launcher/screensaver were installed ----
+# com.mitv.tvhome   # MUST STAY ENABLED on this ROM: disabling any HOME app wipes the default-home
+#                   # preference (Home falls to FallbackHome, a black screen). It is not the default
+#                   # home any more, so it never runs and shows nothing; keep it enabled.
+com.mitv.screensaver   # stock ad screensaver; replaced by ClockDream
+
+# Already disabled before we started (kept for restore completeness):
+# com.mitv.care
