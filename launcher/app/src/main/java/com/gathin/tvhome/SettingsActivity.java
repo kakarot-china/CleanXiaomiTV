@@ -76,7 +76,12 @@ public final class SettingsActivity extends Activity {
         subtitle.setText(path == null ? getString(R.string.theme_no_storage)
                 : getString(R.string.theme_overlay_path, path));
         hint.setText(R.string.theme_hint_idle);
-        catList.requestFocus();
+        // The rows exist only after the first layout pass, so ask then; RecyclerView itself
+        // cannot take focus, and starting with no focus means one dead arrow press.
+        catList.post(() -> {
+            View target = catList.getLayoutManager().findViewByPosition(current);
+            (target != null ? target : catList).requestFocus();
+        });
     }
 
     /** Left and Right move between the two columns; everything else is the columns' own business. */

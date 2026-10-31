@@ -60,6 +60,16 @@ final class GlassDrawable extends Drawable {
     /** The dock band's edge before the glass: an even 1dp line, 12% white. */
     static final int DOCK_EDGE = 0x1FFFFFFF;
 
+    // Scratch for the draws below, reused instead of reallocated on every frame of a scroll or a
+    // spring — this path is software-rendered on the MT5895 (see GlassView). UI thread only.
+    private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Matrix PHOTO_MATRIX = new Matrix();
+    private static final RectF EDGE_RECT = new RectF();
+    // The photo shader is the expensive one to build: rebuilt only when the backdrop bitmap itself
+    // changes, then repositioned per draw through its local matrix.
+    private static Bitmap photoShaderBitmap;
+    private static BitmapShader photoShader;
+
     static void draw(Canvas c, RectF rect, float radius, Backdrop backdrop, float screenX, float screenY, float density) {
         draw(c, rect, radius, backdrop, screenX, screenY, density, 0, EDGE);
     }
@@ -73,18 +83,25 @@ final class GlassDrawable extends Drawable {
                      float density, int veil, int edgeColor) {
         // One fill for the body of the glass: the blurred photo (veil already baked in) and the sheen on
         // its upper half, composed in a single shader so the GPU blends this area once, not four times.
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // The compose and the two gradients stay per-draw: their geometry follows the view (top and
+        // height change through a scroll), and everything cheaper around them is reused instead.
+        Paint p = PAINT;
+        p.setStyle(Paint.Style.FILL);
+        p.setFilterBitmap(false);
         Shader sheen = new LinearGradient(0, rect.top, 0, rect.top + rect.height() * 0.6f,
                 0x26FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
         Shader body;
         Bitmap bmp = backdrop.bitmap();
         if (bmp != null && backdrop.screenWidth() > 0) {
-            BitmapShader photo = new BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            Matrix m = new Matrix();
-            m.setScale(backdrop.screenWidth() / (float) bmp.getWidth(), backdrop.screenHeight() / (float) bmp.getHeight());
-            m.postTranslate(-screenX, -screenY);
-            photo.setLocalMatrix(m);
-            body = new ComposeShader(photo, sheen, PorterDuff.Mode.SRC_OVER);
+            if (bmp != photoShaderBitmap) {
+                photoShaderBitmap = bmp;
+                photoShader = new BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            }
+            PHOTO_MATRIX.setScale(backdrop.screenWidth() / (float) bmp.getWidth(),
+                    backdrop.screenHeight() / (float) bmp.getHeight());
+            PHOTO_MATRIX.postTranslate(-screenX, -screenY);
+            photoShader.setLocalMatrix(PHOTO_MATRIX);
+            body = new ComposeShader(photoShader, sheen, PorterDuff.Mode.SRC_OVER);
             p.setFilterBitmap(true);
         } else {
             body = new ComposeShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x2EFFFFFF, 0x14FFFFFF,
@@ -99,13 +116,13 @@ final class GlassDrawable extends Drawable {
         }
         // Edge: the same even line the pills and dock band had before the glass.
         float sw = Math.max(1f, density);
-        RectF edge = new RectF(rect);
-        edge.inset(sw / 2f, sw / 2f);
+        EDGE_RECT.set(rect);
+        EDGE_RECT.inset(sw / 2f, sw / 2f);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(sw);
         p.setShader(null);
         p.setColor(edgeColor);
-        c.drawRoundRect(edge, radius, radius, p);
+        c.drawRoundRect(EDGE_RECT, radius, radius, p);
     }
 
     @Override

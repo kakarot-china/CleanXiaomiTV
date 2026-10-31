@@ -86,7 +86,11 @@ final class DockEditor {
      * end. An absent preference deliberately starts from the normal label order.
      */
     static List<String> loadAppOrder(Context ctx, List<String> dockApps) {
-        List<TvApp> installed = queryInstalledApps(ctx);
+        return loadAppOrder(ctx, dockApps, queryInstalledApps(ctx));
+    }
+
+    /** Same, with the launchables already collected (DockEditor holds one query per session). */
+    static List<String> loadAppOrder(Context ctx, List<String> dockApps, List<TvApp> installed) {
         Set<String> dock = new HashSet<>(dockApps == null ? Collections.emptyList() : dockApps);
         Set<String> available = new HashSet<>();
         for (TvApp app : installed) if (!dock.contains(app.pkg)) available.add(app.pkg);
@@ -151,6 +155,9 @@ final class DockEditor {
     /** Optional app to focus when the app-order editor is opened directly from a tile. */
     private String initialOrderPackage;
     private final Runnable appOrderChanged;
+    // One PackageManager query per editor session: appFor and the app-order rebind used to
+    // re-query every launchable (and re-load every icon) on each keypress.
+    private List<TvApp> installedAppsCache;
 
     DockEditor(Activity activity, List<String> initialDock, int maxSlots, DismissListener dismissListener) {
         this(activity, initialDock, maxSlots, dismissListener, null);
@@ -185,18 +192,6 @@ final class DockEditor {
         editor.show();
         sizeDialog(editor, 0.86f, 0.84f);
         rebuildEditorRows(selectedIndex < 0 ? 0 : selectedIndex);
-    }
-
-    /** Opens the dock editor with a particular visible dock slot selected. */
-    void showDockAt(int index) {
-        selectedIndex = dock.isEmpty() ? -1 : Math.max(0, Math.min(index, dock.size() - 1));
-        show();
-    }
-
-    /** Opens only the full app-order editor, focused on the app that was long-pressed. */
-    void showAppOrderOnly(String packageName) {
-        initialOrderPackage = packageName;
-        showAppOrderEditor();
     }
 
     private void rebuildEditorRows(int preferredFocus) {
@@ -309,7 +304,7 @@ final class DockEditor {
 
     private void showAppOrderEditor() {
         List<TvApp> apps = installedApps();
-        List<String> order = loadAppOrder(activity, dock);
+        List<String> order = loadAppOrder(activity, dock, apps);
         Map<String, TvApp> byPackage = new HashMap<>();
         for (TvApp app : apps) byPackage.put(app.pkg, app);
 
@@ -537,7 +532,8 @@ final class DockEditor {
     }
 
     private List<TvApp> installedApps() {
-        return queryInstalledApps(activity);
+        if (installedAppsCache == null) installedAppsCache = queryInstalledApps(activity);
+        return installedAppsCache;
     }
 
     private static List<TvApp> queryInstalledApps(Context context) {

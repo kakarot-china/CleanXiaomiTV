@@ -441,11 +441,6 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
                 && items.get(position).kind == Entry.APP;
     }
 
-    /** Package name for the visible tile at a position, or null for an empty/invalid slot. */
-    String packageAt(int position) {
-        return isFocusableAt(position) ? items.get(position).pkg : null;
-    }
-
     List<String> dockApps() {
         return new ArrayList<>(favourites);
     }

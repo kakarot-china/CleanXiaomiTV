@@ -44,11 +44,14 @@ final class IconTiles {
                 }
             };
         }
-        Bitmap bmp = cache.get(pkg);
+        // The key includes the fill: the same package can be composed again with a new
+        // icon_tile_fill from the Settings screen, and the cache must not serve the old art.
+        String key = pkg + "#" + fillPercent;
+        Bitmap bmp = cache.get(key);
         if (bmp == null) {
             bmp = render(icon, fillPercent);
             if (bmp == null) return null;
-            cache.put(pkg, bmp);
+            cache.put(key, bmp);
         }
         return new BitmapDrawable(ctx.getResources(), bmp);
     }
