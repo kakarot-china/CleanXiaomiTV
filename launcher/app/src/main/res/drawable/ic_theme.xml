@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- A colour wheel half filled in: the theme row in the home screen's Settings menu. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3A9,9 0 0,0 12,21Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.45"
+        android:pathData="M12,3A9,9 0 0,1 12,21Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,10h2v2H5zM8,5h2v2H8zM14,5h2v2h-2zM10,15h2v2h-2z" />
+</vector>

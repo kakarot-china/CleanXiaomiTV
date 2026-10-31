@@ -94,4 +94,18 @@
     <!-- Module cards: an app that declares a card (docs/specs/card.md) can stand in for its tile with its own
          label, caption and glow colour, once you answer Show on the prompt. false: never look for cards or ask. -->
     <bool name="module_cards">true</bool>
+
+    <!-- Also show apps that have only a phone-style launcher entry and no TV banner: the TV's own settings,
+         gallery, screen cast, and any sideloaded phone app. Other home-screen apps and SystemUI are never
+         shown, whichever way this is set. false: TV apps only, as before. -->
+    <bool name="include_phone_apps">true</bool>
+
+    <!-- Those apps have no TV banner, so their tile would be a 48dp icon on the bare dark tile: about a
+         third of it, and an icon as dark as the tile is nearly invisible. true: compose a 16:9 tile from
+         the icon instead, centred on a fill taken from the icon's own colours (kept away from the icon's
+         own brightness, so a near-black or near-white icon still reads). false: the old plain icon. -->
+    <bool name="icon_tile_banners">true</bool>
+    <!-- How much of that composed tile's height the icon takes, in percent. 62 leaves the icon clear of
+         the tile's edges; try 70 with a larger grid_columns, 50 for a smaller icon on more of the fill. -->
+    <integer name="icon_tile_fill">62</integer>
 </resources>

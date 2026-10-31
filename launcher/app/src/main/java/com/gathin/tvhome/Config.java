@@ -35,6 +35,8 @@ final class Config {
     static final String WALLPAPER_NAME = "wallpaper.jpg";
 
     final List<String> dockApps;
+    /** Whether the overlay explicitly pins dock_apps; the TV-side dock preference then stands down. */
+    final boolean dockOverlay;
     final List<String> hiddenApps;
     final String liveTvPackage;
     final String liveTvAction;
@@ -57,6 +59,12 @@ final class Config {
     final boolean nowPlaying;
     final boolean homePhoto;
     final boolean moduleCards;
+    /** Also show apps with only a phone-style launcher entry; see {@link TvApps}. */
+    final boolean includePhoneApps;
+    /** Compose a 16:9 tile from the icon of an app that declares no TV banner; see {@link IconTiles}. */
+    final boolean iconTileBanners;
+    /** How much of that tile's height the icon takes, in percent. */
+    final int iconTileFill;
     final String vpnApp;
     /** Open-Meteo location for the weather line; an empty latitude hides it. */
     final String weatherLatitude;
@@ -70,13 +78,14 @@ final class Config {
     /** Whether the overlay file was present and parsed. */
     final boolean overlayApplied;
 
-    private Config(List<String> dockApps, List<String> hiddenApps, String liveTvPackage, String liveTvAction,
+    private Config(List<String> dockApps, boolean dockOverlay, List<String> hiddenApps, String liveTvPackage, String liveTvAction,
                    String sourcePanelService, String sourcePanelAction, String inputAction,
                    int columns, int gridColumns, int rowsBelowDock,
-                   boolean shamsiDate, boolean dreamAthkar, boolean homePrayer, boolean dreamPrayer, boolean dreamAnalog, int prayerMethod, boolean dreamPhotos, boolean nowPlaying, boolean homePhoto, boolean moduleCards, String vpnApp,
+                   boolean shamsiDate, boolean dreamAthkar, boolean homePrayer, boolean dreamPrayer, boolean dreamAnalog, int prayerMethod, boolean dreamPhotos, boolean nowPlaying, boolean homePhoto, boolean moduleCards, boolean includePhoneApps, boolean iconTileBanners, int iconTileFill, String vpnApp,
                    String weatherLatitude, String weatherLongitude, String weatherPlace, boolean showHomeSettingsShortcut, int backgroundColor,
                    File wallpaper, boolean overlayApplied) {
         this.dockApps = Collections.unmodifiableList(dockApps);
+        this.dockOverlay = dockOverlay;
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.liveTvPackage = liveTvPackage;
         this.liveTvAction = liveTvAction;
@@ -96,6 +105,9 @@ final class Config {
         this.nowPlaying = nowPlaying;
         this.homePhoto = homePhoto;
         this.moduleCards = moduleCards;
+        this.includePhoneApps = includePhoneApps;
+        this.iconTileBanners = iconTileBanners;
+        this.iconTileFill = iconTileFill;
         this.vpnApp = vpnApp;
         this.weatherLatitude = weatherLatitude;
         this.weatherLongitude = weatherLongitude;
@@ -133,12 +145,16 @@ final class Config {
         boolean playing = res.getBoolean(R.bool.now_playing);
         boolean homePhoto = res.getBoolean(R.bool.home_photo);
         boolean moduleCards = res.getBoolean(R.bool.module_cards);
+        boolean phoneApps = res.getBoolean(R.bool.include_phone_apps);
+        boolean iconBanners = res.getBoolean(R.bool.icon_tile_banners);
+        int iconFill = res.getInteger(R.integer.icon_tile_fill);
         String vpn = res.getString(R.string.vpn_app).trim();
         String weatherLat = res.getString(R.string.weather_latitude).trim();
         String weatherLon = res.getString(R.string.weather_longitude).trim();
         String weatherPlace = res.getString(R.string.weather_place).trim();
         boolean homeSettings = res.getBoolean(R.bool.show_home_settings_shortcut);
         int background = 0xFF000000;
+        boolean dockOverlay = false;
         boolean applied = false;
 
         File dir = dir(ctx);
@@ -146,6 +162,7 @@ final class Config {
         JSONObject json = read(file);
         if (json != null) {
             applied = true;
+            dockOverlay = json.has("dock_apps");
             dock = stringList(json, "dock_apps", dock);
             hidden = stringList(json, "hidden_apps", hidden);
             liveTv = string(json, "live_tv_package", liveTv);
@@ -167,6 +184,9 @@ final class Config {
             playing = bool(json, "now_playing", playing);
             homePhoto = bool(json, "home_photo", homePhoto);
             moduleCards = bool(json, "module_cards", moduleCards);
+            phoneApps = bool(json, "include_phone_apps", phoneApps);
+            iconBanners = bool(json, "icon_tile_banners", iconBanners);
+            iconFill = integer(json, "icon_tile_fill", iconFill, 20, 100);
             vpn = string(json, "vpn_app", vpn);
             weatherLat = string(json, "weather_latitude", weatherLat);
             weatherLon = string(json, "weather_longitude", weatherLon);
@@ -186,8 +206,8 @@ final class Config {
         // A theme can also switch the wallpaper off while the file is still there.
         if (json != null && json.has("wallpaper") && !bool(json, "wallpaper", true)) wallpaper = null;
 
-        return new Config(dock, hidden, liveTv, liveTvAction, panelService, panelAction, inputAction,
-                Math.max(1, columns), Math.max(1, gridColumns), Math.max(0, rowsBelow), shamsi, athkar, homePrayer, dreamPrayer, dreamAnalog, prayerMethod, photos, playing, homePhoto, moduleCards, vpn,
+        return new Config(dock, dockOverlay, hidden, liveTv, liveTvAction, panelService, panelAction, inputAction,
+                Math.max(1, columns), Math.max(1, gridColumns), Math.max(0, rowsBelow), shamsi, athkar, homePrayer, dreamPrayer, dreamAnalog, prayerMethod, photos, playing, homePhoto, moduleCards, phoneApps, iconBanners, iconFill, vpn,
                 weatherLat, weatherLon, weatherPlace, homeSettings, background,
                 wallpaper, applied);
     }

@@ -77,4 +77,66 @@
     <string name="prayer_hours_minutes">%1$d h %2$d min</string>
     <string name="prayer_minutes">%1$d min</string>
     <string name="prayer_now">now</string>
+
+    <!-- The Settings screen (SettingsActivity), reached from the TV\'s own Settings: it writes the same
+         config.json a pushed theme uses, so nothing has to be typed and everything can be undone. -->
+    <string name="theme_settings_title">CleanXiaomiTV theme</string>
+    <string name="theme_hint_idle">Every value here is written to the theme file below.</string>
+    <string name="theme_changed_hint">Saved. Restart the home screen for it to take effect.</string>
+    <string name="theme_restart">Restart home screen</string>
+    <string name="theme_restart_hint">Applies everything just set, now.</string>
+    <string name="theme_reset">Back to built-in defaults</string>
+    <string name="theme_reset_hint">Deletes the theme file, keeping what the app was built with.</string>
+    <string name="theme_reset_body">Delete the theme file? Everything set here goes back to what the app was built with.</string>
+    <string name="theme_reset_done">Theme file deleted</string>
+    <string name="theme_no_storage">No storage for the theme file</string>
+    <string name="theme_overlay_path">Theme file: %1$s</string>
+    <string name="cat_appearance">Appearance</string>
+    <string name="cat_apps">Apps</string>
+    <string name="cat_layout">Layout</string>
+    <string name="cat_dream">Screensaver</string>
+    <string name="cat_place">Place and network</string>
+    <string name="cat_about">About</string>
+    <string name="set_none">None</string>
+    <string name="set_home_photo">Photo of the day background</string>
+    <string name="set_home_photo_hint">The day\'s Bing photo behind the home screen, instead of the plain colour.</string>
+    <string name="set_background">Background colour</string>
+    <string name="set_background_hint">Behind everything else, as #RRGGBB.</string>
+    <string name="set_icon_tiles">Compose icon tiles</string>
+    <string name="set_icon_tiles_hint">Apps with no TV banner get a 16:9 tile built from their icon, instead of a small icon on the bare tile.</string>
+    <string name="set_icon_fill">Icon size on those tiles</string>
+    <string name="set_icon_fill_hint">Share of the tile\'s height taken by the icon.</string>
+    <string name="set_module_cards">Module cards</string>
+    <string name="set_module_cards_hint">Let an app offer its own card instead of its tile, and ask about it.</string>
+    <string name="set_phone_apps">Show phone-entry apps</string>
+    <string name="set_phone_apps_hint">Apps with only a plain launcher entry: the TV\'s own settings, gallery, screen cast.</string>
+    <string name="set_home_shortcut">Default home tile</string>
+    <string name="set_home_shortcut_hint">A tile that opens Android\'s home picker, on TVs that have one.</string>
+    <string name="set_live_tv">Live TV app</string>
+    <string name="set_live_tv_hint">Offered at the end of the Inputs menu; empty leaves it out.</string>
+    <string name="set_hidden">Hidden apps</string>
+    <string name="set_hidden_hint">Apps never shown as tiles, whichever other setting asks for them.</string>
+    <string name="set_dock_hint">Pick the dock apps and reorder the grid; it opens on the home screen.</string>
+    <string name="set_columns">Dock slots</string>
+    <string name="set_columns_hint">Tiles are 180dp wide at 4 and shrink to fit from 5 up.</string>
+    <string name="set_grid_columns">Tiles per grid row</string>
+    <string name="set_grid_columns_hint">The rows below the dock; more columns means smaller tiles.</string>
+    <string name="set_rows_below">Grid rows under the dock</string>
+    <string name="set_rows_below_hint">0 puts the dock at the very bottom of the screen.</string>
+    <string name="set_dream_photos">Photos of the day</string>
+    <string name="set_dream_photos_hint">A new Bing photo on the Clock screensaver every few minutes.</string>
+    <string name="set_shamsi">Solar Hijri date</string>
+    <string name="set_shamsi_hint">The Iranian calendar date, shown above the Gregorian one.</string>
+    <string name="set_menu_too_hint">Also switched from the Settings menu on the home screen.</string>
+    <string name="set_prayer_method">Prayer calculation</string>
+    <string name="set_prayer_method_hint">The method Aladhan uses to work the times out.</string>
+    <string name="set_weather">Weather place</string>
+    <string name="set_weather_hint">Shown above the date, from Open-Meteo; None hides the weather line.</string>
+    <string name="set_vpn_app">VPN app</string>
+    <string name="set_vpn_app_hint">What the network pill opens while a VPN is set up.</string>
+    <string name="set_overlay">Where these are kept</string>
+    <plurals name="set_hidden_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 </resources>

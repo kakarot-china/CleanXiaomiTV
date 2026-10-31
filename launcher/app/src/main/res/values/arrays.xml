@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Answer lists for the Settings screen. Values are what goes into config.json, so those never get
+     translated; labels are what the owner sees and therefore live with the rest of the strings. -->
+<resources>
+    <string-array name="icon_tile_fill_values" translatable="false">
+        <item>40</item>
+        <item>50</item>
+        <item>62</item>
+        <item>70</item>
+        <item>80</item>
+    </string-array>
+
+    <string-array name="columns_values" translatable="false">
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </string-array>
+
+    <string-array name="grid_columns_values" translatable="false">
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+    </string-array>
+
+    <string-array name="rows_below_dock_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+    </string-array>
+
+    <string-array name="background_colors" translatable="false">
+        <item>#000000</item>
+        <item>#10141C</item>
+        <item>#0E1A16</item>
+        <item>#1A1013</item>
+        <item>#14101E</item>
+        <item>#1C1A14</item>
+    </string-array>
+    <string-array name="background_color_labels">
+        <item>Black</item>
+        <item>Navy</item>
+        <item>Forest</item>
+        <item>Wine</item>
+        <item>Violet</item>
+        <item>Warm charcoal</item>
+    </string-array>
+
+    <string-array name="prayer_methods" translatable="false">
+        <item>21</item>
+        <item>3</item>
+        <item>2</item>
+        <item>4</item>
+        <item>5</item>
+        <item>12</item>
+        <item>13</item>
+    </string-array>
+    <string-array name="prayer_methods_labels">
+        <item>21 Morocco</item>
+        <item>3 Muslim World League</item>
+        <item>2 ISNA (North America)</item>
+        <item>4 Umm al-Qura</item>
+        <item>5 Egypt</item>
+        <item>12 France</item>
+        <item>13 Turkey</item>
+    </string-array>
+
+    <!-- "none" stands for no weather line: an empty <item> upsets some aapt builds, and coordinates
+         an owner can pick mean no typing them in, which a TV has no keyboard for. -->
+    <string-array name="weather_places" translatable="false">
+        <item>none</item>
+        <item>Xi\'an</item>
+        <item>Beijing</item>
+        <item>Shanghai</item>
+        <item>Guangzhou</item>
+        <item>Shenzhen</item>
+        <item>Chengdu</item>
+        <item>Hangzhou</item>
+    </string-array>
+    <string-array name="weather_latitudes" translatable="false">
+        <item>none</item>
+        <item>34.3416</item>
+        <item>39.9042</item>
+        <item>31.2304</item>
+        <item>23.1291</item>
+        <item>22.5431</item>
+        <item>30.5728</item>
+        <item>30.2741</item>
+    </string-array>
+    <string-array name="weather_longitudes" translatable="false">
+        <item>none</item>
+        <item>108.9398</item>
+        <item>116.4074</item>
+        <item>121.4737</item>
+        <item>113.2644</item>
+        <item>114.0579</item>
+        <item>104.0668</item>
+        <item>120.1551</item>
+    </string-array>
+</resources>

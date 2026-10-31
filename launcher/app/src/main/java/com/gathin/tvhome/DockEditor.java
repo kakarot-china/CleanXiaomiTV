@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -33,10 +34,12 @@ import java.util.Set;
 
 /**
  * Remote-only editor for the launcher dock. The preference is deliberately separate from config.xml
- * and a theme overlay: it is app data, so it survives a launcher APK update and remains the owner's
- * highest-priority dock choice until the owner changes it here.
+ * and a theme overlay: it is app data, so it survives a launcher APK update. Ownership of the dock is
+ * exclusive and last-writer-wins: an explicit dock_apps in config.json (web page or theme) takes the
+ * dock back from this preference once; saving here drops that key and hands the dock to the TV side.
  */
 final class DockEditor {
+    private static final String TAG = "DockEditor";
     private static final String PREFS = "dock_preferences";
     private static final String KEY = "user_dock_v1";
     private static final String APP_ORDER_KEY = "user_app_order_v1";
@@ -57,8 +60,18 @@ final class DockEditor {
         }
     }
 
-    static List<String> loadDock(Context ctx, List<String> configured, int maxSlots) {
+    static List<String> loadDock(Context ctx, List<String> configured, int maxSlots, boolean overlayOwned) {
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        // The overlay explicitly pins the dock (set from the web page or a theme): take the dock back
+        // from this preference once, so a stale TV-side choice cannot shadow the overlay for ever.
+        // Saving here again drops the overlay key, which hands the dock back to the TV side.
+        if (overlayOwned) {
+            if (prefs.contains(KEY)) {
+                Log.i(TAG, "overlay pins dock_apps; dropping " + KEY);
+                prefs.edit().remove(KEY).apply();
+            }
+            return clean(configured, maxSlots);
+        }
         if (!prefs.contains(KEY)) return clean(configured, maxSlots);
         String raw = prefs.getString(KEY, "");
         List<String> saved = new ArrayList<>();
@@ -112,6 +125,8 @@ final class DockEditor {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY, TextUtils.join("\n", dock))
                 .apply();
+        // The TV side owns the dock now: drop the overlay key so the next start reads this preference.
+        new SettingsOverlay(ctx).remove("dock_apps");
     }
 
     static void saveAppOrder(Context ctx, List<String> order) {
@@ -527,9 +542,8 @@ final class DockEditor {
 
     private static List<TvApp> queryInstalledApps(Context context) {
         PackageManager pm = context.getPackageManager();
-        Intent probe = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         Map<String, TvApp> byPackage = new HashMap<>();
-        for (ResolveInfo ri : pm.queryIntentActivities(probe, 0)) {
+        for (ResolveInfo ri : TvApps.launchables(context, Config.load(context).includePhoneApps)) {
             if (ri.activityInfo == null) continue;
             String pkg = ri.activityInfo.packageName;
             if (pkg.equals(context.getPackageName()) || byPackage.containsKey(pkg)) continue;

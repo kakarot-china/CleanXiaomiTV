@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
@@ -70,6 +71,8 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         int ambient;
         /** Fill behind a square banner shown whole; 0 until sampled. */
         int squareFill;
+        /** Fill behind an icon shown whole on a tile with no banner; 0 until sampled. */
+        int iconFill;
 
         Entry(String label, ComponentName component, Drawable banner, Drawable icon) {
             this(APP, label, component, banner, icon, null, 0);
@@ -130,6 +133,12 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     private List<String> appOrder;
     /** Never shown as tiles (res/values/config.xml, hidden_apps). */
     private final Set<String> hidden;
+    /** Also show apps with only a phone-style launcher entry (config.xml include_phone_apps). */
+    private final boolean includePhoneApps;
+    /** Compose a 16:9 tile from the icon of an app that has no banner (config.xml icon_tile_banners). */
+    private final boolean iconTileBanners;
+    /** How much of that tile's height the icon takes, in percent (config.xml icon_tile_fill). */
+    private final int iconTileFill;
     private final boolean showHomeSettings;
     private final List<Entry> items = new ArrayList<>();
 
@@ -142,6 +151,9 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         this.favourites = new ArrayList<>(dockApps);
         this.appOrder = new ArrayList<>(appOrder);
         this.hidden = new HashSet<>(cfg.hiddenApps);
+        this.includePhoneApps = cfg.includePhoneApps;
+        this.iconTileBanners = cfg.iconTileBanners;
+        this.iconTileFill = cfg.iconTileFill;
         this.showHomeSettings = cfg.showHomeSettingsShortcut;
         // Tiles keep their identity across reload(), so a focused tile stays on its app instead of
         // its view being rebound to whatever app now sits in that slot.
@@ -154,8 +166,9 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
      */
     void reload(List<Cards.Card> cards) {
         PackageManager pm = ctx.getPackageManager();
-        Intent probe = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-        List<ResolveInfo> found = pm.queryIntentActivities(probe, 0);
+        // TV apps, then (when the config asks for them) the phone-style ones; TvApps also drops the
+        // other home-screen apps and SystemUI, so a stray tile can never black-screen the TV.
+        List<ResolveInfo> found = TvApps.launchables(ctx, includePhoneApps);
         Map<String, Cards.Card> cardByPkg = new HashMap<>();
         for (Cards.Card c : cards) cardByPkg.put(c.pkg, c);
         Map<String, ResolveInfo> byPackage = new HashMap<>();
@@ -179,8 +192,8 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             ComponentName component = new ComponentName(pkg, ri.activityInfo.name);
             Cards.Card card = cardByPkg.get(pkg);
             if (card != null && !card.component.equals(component)) card = null;
-            Drawable banner = loadBanner(pm, ri);
             Drawable icon = ri.loadIcon(pm);
+            Drawable banner = artwork(pm, ri, icon);
             if (card != null) {
                 fresh.add(new Entry(Entry.CARD, card.label, component, banner, icon, card.caption, card.accent));
             } else {
@@ -197,8 +210,8 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             ComponentName component = new ComponentName(pkg, ri.activityInfo.name);
             Cards.Card card = cardByPkg.get(pkg);
             if (card != null && !card.component.equals(component)) continue;   // the card stands in for this tile
-            Drawable banner = loadBanner(pm, ri);
             Drawable icon = ri.loadIcon(pm);
+            Drawable banner = artwork(pm, ri, icon);
             if (card != null) {
                 fresh.add(new Entry(Entry.CARD, card.label, component, banner, icon, card.caption, card.accent));
             } else {
@@ -231,6 +244,18 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         items.clear();
         items.addAll(fresh);
         notifyDataSetChanged();
+    }
+
+    /**
+     * What a tile shows: the app's banner, or, when it has none and the config asks for it, a 16:9
+     * tile composed from its icon. null means "show the icon on its own", the way it was before.
+     */
+    private Drawable artwork(PackageManager pm, ResolveInfo ri, Drawable icon) {
+        Drawable banner = loadBanner(pm, ri);
+        if (banner == null && iconTileBanners) {
+            banner = IconTiles.compose(ctx, ri.activityInfo.packageName, icon, iconTileFill);
+        }
+        return banner;
     }
 
     private Drawable loadBanner(PackageManager pm, ResolveInfo ri) {
@@ -299,6 +324,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         h.card.setClickable(true);
         h.name.setText(e.name);
         h.name.setVisibility(position < dockSize ? View.INVISIBLE : View.VISIBLE);   // the dock has no labels
+        if (position < dockSize) h.card.setContentDescription(e.label);   // so TalkBack still reads the dock
         boolean focused = h.card.isFocused();   // a rebind after reload() can hit the focused tile
         h.name.setAlpha(focused ? 1f : 0f);
         h.card.setScaleX(focused ? FOCUS_SCALE : 1f);
@@ -319,8 +345,14 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             h.icon.setVisibility(View.GONE);
             h.label.setVisibility(View.GONE);
         } else {
+            // No artwork at all (icon_tile_banners off): the icon on its own. It sits on a fill taken
+            // from its own colours, so an icon as dark as the tile — Tencent START, at a brightness of
+            // 21 out of 255 — is still visible.
+            float density = h.card.getResources().getDisplayMetrics().density;
+            if (e.iconFill == 0) e.iconFill = IconTiles.fill(e.icon);
             h.banner.setImageDrawable(null);
-            h.banner.setVisibility(View.GONE);
+            h.banner.setBackground(roundedFill(e.iconFill, h.card.getWidth(), density));
+            h.banner.setVisibility(View.VISIBLE);
             h.icon.setImageDrawable(e.icon);
             h.icon.setVisibility(View.VISIBLE);
             h.label.setText(e.label);
@@ -337,6 +369,14 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             listener.onTileLongPressed(pos);
             return true;
         });
+    }
+
+    /** A rounded block of `colour`, the same corners as the tile: the fill behind a lone icon. */
+    private static Drawable roundedFill(int colour, int tileWidthPx, float density) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(colour);
+        g.setCornerRadius(cornerRadius(tileWidthPx, density));
+        return g;
     }
 
     /** Opens the tile's activity by explicit component, with no extras: a card can name nothing else. */

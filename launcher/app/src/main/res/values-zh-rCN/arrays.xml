@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the labels a person reads; the values themselves stay in values/arrays.xml. -->
+<resources>
+    <string-array name="background_color_labels">
+        <item>纯黑</item>
+        <item>藏青</item>
+        <item>墨绿</item>
+        <item>酒红</item>
+        <item>深紫</item>
+        <item>暖灰</item>
+    </string-array>
+    <string-array name="prayer_methods_labels">
+        <item>21 摩洛哥</item>
+        <item>3 世界穆斯林联盟</item>
+        <item>2 北美伊斯兰协会</item>
+        <item>4 乌姆古拉</item>
+        <item>5 埃及</item>
+        <item>12 法国</item>
+        <item>13 土耳其</item>
+    </string-array>
+</resources>

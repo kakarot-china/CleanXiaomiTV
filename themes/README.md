@@ -39,7 +39,11 @@ is ignored, and a file that doesn't parse is ignored as a whole, so a theme can 
 | `prayer_method` | number | Aladhan calculation method, e.g. 21 Morocco, 3 Muslim World League, 2 ISNA |
 | `dream_photos` | bool | Photos of the day (Bing) behind the Clock screensaver, a new one every 3 minutes |
 | `now_playing` | bool | The song a music app is playing: a pill on the home screen and a panel on the screensaver |
+| `home_photo` | bool | Today's photo of the day (Bing) behind the home screen (`true`); `false` is the plain background, or the wallpaper |
 | `module_cards` | bool | Look for module cards and ask about them (`true`); `false` turns the feature off |
+| `include_phone_apps` | bool | Also show apps that have only a phone-style launcher entry: the TV's own settings, gallery, screen cast |
+| `icon_tile_banners` | bool | Compose a 16:9 tile from the icon of an app that declares no banner (`true`); `false` shows the plain icon on the bare tile |
+| `icon_tile_fill` | 20 to 100 | How much of that composed tile's height the icon takes, in percent (62 by default) |
 | `weather_latitude`, `weather_longitude`, `weather_place` | string | Weather line above the date (Open-Meteo); an empty latitude hides it |
 | `vpn_app` | string | App the network pill opens when a VPN is configured; also shows a red "VPN off" badge while no VPN is up |
 | `show_home_settings_shortcut` | bool | The "Default home" tile, where the TV has a home picker |

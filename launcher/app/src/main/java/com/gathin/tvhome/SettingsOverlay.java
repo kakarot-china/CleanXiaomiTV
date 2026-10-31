@@ -1,0 +1,111 @@
+package com.gathin.tvhome;
+
+import android.content.Context;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * The owner's own launcher settings: the same config.json a pushed theme writes (see themes/README.md
+ * and Config), which the launcher overlays on its built-in config.xml every time it starts.
+ *
+ * Keeping the values the Settings screen writes in that file means they survive a launcher update,
+ * can be pushed to another TV as a theme, and are undone by deleting the file — no second store.
+ */
+final class SettingsOverlay {
+    private static final String TAG = "SettingsOverlay";
+
+    private final File file;
+
+    SettingsOverlay(Context ctx) {
+        File dir = Config.dir(ctx);
+        file = dir == null ? null : new File(dir, Config.FILE_NAME);
+    }
+
+    boolean available() {
+        return file != null;
+    }
+
+    /** Where the values are kept, shown in the Settings screen; null when there is no storage. */
+    String path() {
+        return file == null ? null : file.getAbsolutePath();
+    }
+
+    /** The overlay as it stands: an empty object when there is nothing to overlay yet. */
+    JSONObject read() {
+        if (file == null || !file.isFile()) return new JSONObject();
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            byte[] buf = new byte[(int) file.length()];
+            int n = 0, r;
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+            String text = new String(buf, 0, n, StandardCharsets.UTF_8);
+            if (text.startsWith("﻿")) text = text.substring(1);   // Windows editors add a BOM
+            return new JSONObject(text);
+        } catch (Exception e) {
+            Log.w(TAG, "reading " + file + ": " + e.getMessage());
+            return new JSONObject();
+        }
+    }
+
+    /** Puts one key, keeping whatever else the file holds. Returns false when it could not be saved. */
+    boolean put(String key, Object value) {
+        if (file == null) return false;
+        JSONObject json = read();
+        try {
+            json.put(key, value);
+        } catch (Exception e) {
+            Log.w(TAG, "setting " + key + ": " + e.getMessage());
+            return false;
+        }
+        return write(json);
+    }
+
+    boolean putList(String key, Iterable<String> values) {
+        JSONArray a = new JSONArray();
+        for (String v : values) a.put(v);
+        return put(key, a);
+    }
+
+    /** Removes one key, keeping whatever else the file holds. Returns false when it could not be saved. */
+    boolean remove(String key) {
+        if (file == null) return false;
+        if (!file.isFile()) return true;   // nothing to remove
+        JSONObject json = read();
+        if (!json.has(key)) return true;
+        json.remove(key);
+        return write(json);
+    }
+
+    /** Undoes every value set here by removing the overlay: back to the built-in config.xml. */
+    boolean clear() {
+        if (file == null) return false;
+        boolean gone = !file.exists() || file.delete();
+        return gone;
+    }
+
+    boolean hasAny() {
+        return file != null && file.isFile();
+    }
+
+    private boolean write(JSONObject json) {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
+        File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            // Two spaces of indent and no trailing junk: the file is meant to be read and edited.
+            out.write(json.toString(2).getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+        } catch (Exception e) {
+            Log.w(TAG, "writing " + file + ": " + e.getMessage());
+            return false;
+        }
+        return tmp.renameTo(file);
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Muted text in a settings row: readable on black, still readable when the row takes focus
+     (input_row_bg turns the row white), which a fixed light colour would not be. The focused
+     colour is opaque: a translucent one washes out on the small digits this text is made of. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FF3D3D3D" />
+    <item android:color="#99FFFFFF" />
+</selector>

@@ -245,6 +245,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sourcePanelAction = cfg.sourcePanelAction;
 
         root = findViewById(R.id.root);
+        // The theme settings screen hands the owner over here to use the dock editor, which needs the
+        // grid it belongs to; once the tiles are up it opens by itself. See SettingsActivity.
+        if (getIntent().getBooleanExtra(SettingsActivity.EXTRA_OPEN_DOCK_EDITOR, false)) {
+            getIntent().removeExtra(SettingsActivity.EXTRA_OPEN_DOCK_EDITOR);
+            root.post(this::showDockEditor);
+        }
         root.setBackgroundColor(cfg.backgroundColor);
         if (cfg.wallpaper != null) showWallpaper(cfg.wallpaper);
         homePhotoOn = cfg.homePhoto && cfg.wallpaper == null;
@@ -284,7 +290,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         prayerMethod = cfg.prayerMethod;
         homePrayer = cfg.homePrayer && prayerLat != null;
-        dockApps = DockEditor.loadDock(this, cfg.dockApps, COLUMNS);
+        dockApps = DockEditor.loadDock(this, cfg.dockApps, COLUMNS, cfg.dockOverlay);
         appOrder = DockEditor.loadAppOrder(this, dockApps);
 
         grid = findViewById(R.id.grid);
@@ -909,6 +915,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout rows = panel.findViewById(R.id.rows);
         final PopupWindow popup = glassPopup(panel, (int) (320 * density));
 
+        addSettingsRow(rows, popup, R.drawable.ic_theme, R.string.theme_settings_title, 4);
         addSettingsRow(rows, popup, R.drawable.ic_edit_dock, R.string.edit_dock, 1);
         addSettingsRow(rows, popup, R.drawable.ic_settings, R.string.system_settings, 2);
         if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.module_cards, 3);
@@ -954,6 +961,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             popup.dismiss();
             if (action == 1) showDockEditor();
             else if (action == 2) open(new Intent(Settings.ACTION_SETTINGS));
+            else if (action == 4) startActivity(new Intent(this, SettingsActivity.class));
             else showModuleCards();
         });
         rows.addView(row);
@@ -989,7 +997,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private DockEditor createDockEditor() {
         final List<String> fallback = new ArrayList<>(dockApps);
         Runnable refreshDockAndApps = () -> {
-            dockApps = DockEditor.loadDock(this, fallback, COLUMNS);
+            // After a TV-side edit the preference is the freshest source; the overlay key is gone.
+            dockApps = DockEditor.loadDock(this, fallback, COLUMNS, false);
             appOrder = DockEditor.loadAppOrder(this, dockApps);
             adapter.setDockApps(dockApps);
             adapter.setAppOrder(appOrder);
