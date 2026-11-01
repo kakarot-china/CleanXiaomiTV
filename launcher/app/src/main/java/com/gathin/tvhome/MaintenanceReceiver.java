@@ -50,7 +50,11 @@ public class MaintenanceReceiver extends BroadcastReceiver {
                 .putExtra("kind", kind)
                 .putExtra("package", pkg == null ? "" : pkg);
         int code = (int) (System.currentTimeMillis() & 0xffff);
+        // Must be MUTABLE: the installer fills the status extras (and the confirm-dialog intent)
+        // into this PendingIntent at send time — an immutable one would silently drop them and
+        // every install would report "failed" with no dialog. Before Android 12 PendingIntents
+        // are mutable anyway, so the flag is simply ignored there.
         return PendingIntent.getBroadcast(ctx.getApplicationContext(), code, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
     }
 }

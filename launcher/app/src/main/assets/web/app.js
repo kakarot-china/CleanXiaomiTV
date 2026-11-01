@@ -32,6 +32,16 @@ function toast(msg, ms = 2600) {
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ "X-Token": TOKEN }, opts.headers || {});
   const r = await fetch(API + path, opts);
+  if (r.status === 401 && !opts._retried) {
+    // 电视重装过或配对码换了：弃掉旧码，让用户重输一次。
+    localStorage.removeItem("maint_token");
+    const t = prompt("配对码不匹配，请输入电视上显示的配对码");
+    if (t) {
+      TOKEN = t;
+      localStorage.setItem("maint_token", t);
+      return api(path, Object.assign({}, opts, { _retried: true }));
+    }
+  }
   const body = await r.json().catch(() => ({}));
   if (!r.ok || body.ok === false) throw new Error(body.error || "HTTP " + r.status);
   return body;
@@ -113,10 +123,11 @@ $("applist").onclick = async e => {
     } else {
       const a = APPS.find(x => x.package === pkg);
       if (!confirm(`卸载「${a.label || pkg}」？\n卸载时请在电视上用遥控器确认。`)) return;
+      const baseline = await resultBaseline();
       await api("/api/apps/uninstall", { method: "POST", body: JSON.stringify({ package: pkg }) });
       toast("请在电视上确认卸载…");
-      await waitResult("uninstall", pkg);
-      toast("完成");
+      const r = await waitResult("uninstall", baseline);
+      toast(r.state === "success" ? "已卸载" : "失败：" + (r.message || "在电视上取消了？"));
       loadApps();
     }
   } catch (err) { toast("失败：" + err.message); }
@@ -131,7 +142,7 @@ async function uploadApk(file) {
     <div class="bar"><i></i></div><div class="msg">上传中…</div>`;
   $("uploads").prepend(box);
   const bar = box.querySelector(".bar i"), pc = box.querySelector(".pc"), msg = box.querySelector(".msg");
-  const started = Date.now();
+  const baseline = await resultBaseline();
   await new Promise((res, rej) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", API + "/install?name=" + encodeURIComponent(file.name));
@@ -145,11 +156,30 @@ async function uploadApk(file) {
     xhr.send(file);
   });
   msg.textContent = "电视上弹出安装确认后，用遥控器选「安装」…";
-  const r = await waitResult("install", file.name, started);
+  const r = await waitResult("install", baseline);
   box.classList.add(r.state === "success" ? "ok" : "bad");
   bar.style.width = "100%";
-  msg.textContent = r.state === "success" ? "安装成功" : "失败：" + (r.message || "在电视上取消了？");
+  msg.textContent = r.state === "success" ? "安装成功" : "失败：" + hintInstall(r.message);
   loadApps();
+}
+
+/* pm install 的常见失败码 → 中文（与 TvInstaller 同一份对照）。 */
+const INSTALL_HINTS = {
+  INSTALL_FAILED_UPDATE_INCOMPATIBLE: "签名与电视上已装版本不一致，请先卸载旧版",
+  INSTALL_FAILED_VERSION_DOWNGRADE: "要装的版本比电视上的旧",
+  INSTALL_FAILED_INSUFFICIENT_STORAGE: "电视存储空间不足",
+  INSTALL_FAILED_NO_MATCHING_ABIS: "APK 与电视 CPU 架构不兼容",
+  INSTALL_FAILED_OLDER_SDK: "电视系统版本过低，不支持该 APK",
+  INSTALL_PARSE_FAILED_NOT_APK: "文件不是有效的 APK",
+  INSTALL_FAILED_CANCELLED_BY_USER: "在电视上取消了安装",
+  INCOMPATIBLE: "签名与电视上已装版本不一致，请先卸载旧版",
+  CANCELLED: "在电视上取消了安装",
+};
+function hintInstall(msg) {
+  msg = msg || "";
+  for (const k of Object.keys(INSTALL_HINTS))
+    if (msg.toUpperCase().includes(k)) return INSTALL_HINTS[k] + "（" + k + "）";
+  return msg || "在电视上取消了？";
 }
 
 function explain(xhr) {
@@ -157,13 +187,22 @@ function explain(xhr) {
   catch (_) { return "HTTP " + xhr.status; }
 }
 
-function waitResult(kind, name, since = Date.now(), timeoutMs = 10 * 60 * 1000) {
+/* 电视自己的 last_result 时间戳作基线：手机与电视的时钟可能有偏差，不能拿手机时钟比。 */
+async function resultBaseline() {
+  try {
+    const b = await api("/api/install/last");
+    return b.result ? b.result.at : 0;
+  } catch (_) { return 0; }
+}
+
+function waitResult(kind, baseline, timeoutMs = 10 * 60 * 1000) {
+  const since = Date.now();   // only for the timeout, on the phone's own clock
   return new Promise((res, rej) => {
     const tick = async () => {
       try {
         const b = await api("/api/install/last");
         const r = b.result;
-        if (r && r.kind === kind && r.at > since && r.state !== "waiting")
+        if (r && r.kind === kind && r.at > baseline && r.state !== "waiting")
           return res(r);
       } catch (_) { /* the TV restarts its home screen sometimes; keep polling */ }
       if (Date.now() - since > timeoutMs) return rej(Error("等待超时"));

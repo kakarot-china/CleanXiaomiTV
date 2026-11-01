@@ -235,8 +235,8 @@ final class MaintenanceApi implements SimpleHttp.Handler {
     }
 
     private SimpleHttp.Resp uninstall(SimpleHttp.Req req) throws Exception {
-        JSONObject body = new JSONObject(new String(req.readBody(1024), StandardCharsets.UTF_8));
-        String pkg = body.optString("package", "").trim();
+        String body = new String(req.readBody(1024), StandardCharsets.UTF_8).trim();
+        String pkg = new JSONObject(body.isEmpty() ? "{}" : body).optString("package", "").trim();
         if (!pkg.matches(PKG_RE)) return SimpleHttp.Resp.json(400, "{\"ok\":false,\"error\":\"bad package name\"}");
         Set<String> homes = new HashSet<>();
         for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(
