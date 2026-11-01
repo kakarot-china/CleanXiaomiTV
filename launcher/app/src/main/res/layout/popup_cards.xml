@@ -16,7 +16,7 @@
         android:paddingEnd="12dp"
         android:paddingTop="8dp"
         android:paddingBottom="6dp"
-        android:text="@string/module_cards"
+        android:text="@string/manage_cards"
         android:textColor="#8CFFFFFF"
         android:textSize="11sp"
         android:fontFamily="@font/outfit"

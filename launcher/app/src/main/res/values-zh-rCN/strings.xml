@@ -53,6 +53,7 @@
     <string name="card_show">显示卡片</string>
     <string name="card_not_saved">无法保存选择</string>
     <string name="module_cards">模块卡片</string>
+    <string name="manage_cards">管理卡片</string>
     <string name="no_module_cards">未安装模块卡片</string>
     <string name="card_app_name">应用：%1$s</string>
     <string name="card_state_shown">已显示</string>

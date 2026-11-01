@@ -966,7 +966,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addSettingsRow(rows, popup, R.drawable.ic_theme, R.string.theme_settings_title, 4);
         addSettingsRow(rows, popup, R.drawable.ic_edit_dock, R.string.edit_dock, 1);
         addSettingsRow(rows, popup, R.drawable.ic_settings, R.string.system_settings, 2);
-        if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.module_cards, 3);
+        if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.manage_cards, 3);
         addMaintenanceRow(rows, popup);
         // Switches that stay on the TV (Config.setToggle); the screensaver reads them when it next starts.
         addSeparator(rows);
