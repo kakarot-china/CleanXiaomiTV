@@ -153,7 +153,7 @@
     <string name="maint_not_on">Turn the maintenance service on first.</string>
     <string name="maint_turn_off">Turn off</string>
     <string name="maint_history">Change history</string>
-    <string name="maint_history_hint">Every change is snapshotted first; restore any earlier state.</string>
+    <string name="maint_history_hint">Every change is snapshotted first, and takes effect the moment it is written — what the history shows is what the home screen runs.</string>
     <string name="maint_apply">Apply changes now</string>
     <string name="maint_apply_hint">Reloads the theme in place; no restart.</string>
     <string name="maint_applied">Applied</string>

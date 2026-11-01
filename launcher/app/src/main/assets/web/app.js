@@ -522,7 +522,7 @@ async function loadHistory() {
   try {
     const b = await api("/api/config/history");
     if (!b.items.length) { box.innerHTML = ""; return; }
-    box.innerHTML = `<div class="cat">修改历史（改前自动备份）</div>` + b.items.slice(0, 30).map(it => {
+    box.innerHTML = `<div class="cat">修改历史（改前自动备份 · 写入即生效）</div>` + b.items.slice(0, 30).map(it => {
       const when = new Date(it.at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
       const chg = describeChanges(it.changes || []);
       return `<div class="hist"><div class="t">

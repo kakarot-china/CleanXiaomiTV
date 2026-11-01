@@ -675,9 +675,13 @@ public final class SettingsActivity extends Activity {
         ((TextView) v.findViewById(R.id.value)).setText(it.display);
         v.findViewById(R.id.dot).setVisibility(
                 it.kind == TOGGLE && Boolean.parseBoolean(it.raw) ? View.VISIBLE : View.GONE);
-        v.setFocusable(it.kind != INFO);
-        v.setClickable(it.kind != INFO);
-        v.setOnClickListener(x -> click(it, v));
+        // INFO rows stay focusable so the remote never skips past them; OK shows the full value
+        // (the theme-file path is longer than the row can print).
+        boolean live = it.kind != INFO;
+        v.setFocusable(true);
+        v.setClickable(live);
+        v.setOnClickListener(live ? x -> click(it, v)
+                : x -> Toast.makeText(this, it.display, Toast.LENGTH_SHORT).show());
     }
 
     // ---------- tiny data holders ----------
