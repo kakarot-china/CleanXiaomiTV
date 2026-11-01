@@ -5,12 +5,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
@@ -254,46 +254,47 @@ final class MaintenanceApi implements SimpleHttp.Handler {
             if (ri.activityInfo != null) homes.add(ri.activityInfo.packageName);
         if (isProtected(pkg, homes))
             return SimpleHttp.Resp.json(403, "{\"ok\":false,\"error\":\"protected package\"}");
+        // The classic uninstaller screen: same reasoning as the install flow above.
+        Intent it = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            pm.getPackageInstaller().uninstall(pkg, MaintenanceReceiver.sender(ctx, "uninstall", pkg).getIntentSender());
+            ctx.startActivity(it);
         } catch (Exception e) {
-            return SimpleHttp.Resp.json(500, "{\"ok\":false,\"error\":\"" + sanitize(e.getMessage()) + "\"}");
+            return SimpleHttp.Resp.json(500, "{\"ok\":false,\"error\":\"no uninstaller screen on this TV\"}");
         }
         return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"confirm on the TV\"}");
     }
 
     // ---------- installing an APK ----------
 
+    /**
+     * Hands the uploaded APK to the system installer's own screen — the same path a USB stick
+     * takes, which this TV's ROM demonstrably supports. The PackageInstaller API was tried first:
+     * its commit seals the session and then this ROM never dispatches the user-action dialog nor
+     * any status callback (sessions sit sealed forever), so the installer screen it is.
+     */
     private SimpleHttp.Resp install(SimpleHttp.Req req) throws Exception {
         if (!pm.canRequestPackageInstalls())
             return SimpleHttp.Resp.json(403, "{\"ok\":false,\"error\":\"allow unknown apps for this launcher in the TV settings first\"}");
         String name = req.params.get("name");
         if (name == null || !name.matches("[A-Za-z0-9 ._\\-]{1,120}")) name = "app.apk";
-        File apk = new File(ctx.getCacheDir(), "maintenance.apk");
+        File dir = new File(ctx.getCacheDir(), "install");
+        dir.mkdirs();
+        File apk = new File(dir, "maintenance.apk");
         try (OutputStream out = new FileOutputStream(apk)) {
             req.streamBody(out, MAX_APK);
         }
         if (apk.length() == 0) return SimpleHttp.Resp.json(400, "{\"ok\":false,\"error\":\"empty upload\"}");
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx,
+                ctx.getPackageName() + ".apk", apk);
+        Intent it = new Intent(Intent.ACTION_VIEW);
+        it.setDataAndType(uri, "application/vnd.android.package-archive");
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            PackageInstaller.SessionParams params =
-                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            int id = pm.getPackageInstaller().createSession(params);
-            PackageInstaller.Session session = pm.getPackageInstaller().openSession(id);
-            try (InputStream in = new FileInputStream(apk);
-                 OutputStream sOut = session.openWrite("base.apk", 0, apk.length())) {
-                byte[] buf = new byte[64 * 1024];
-                for (int n; (n = in.read(buf)) > 0; ) {
-                    sOut.write(buf, 0, n);
-                }
-                session.fsync(sOut);
-            }
-            session.commit(MaintenanceReceiver.sender(ctx, "install", name).getIntentSender());
-            session.close();
+            ctx.startActivity(it);
         } catch (Exception e) {
-            apk.delete();
-            return SimpleHttp.Resp.json(500, "{\"ok\":false,\"error\":\"" + sanitize(e.toString()) + "\"}");
+            return SimpleHttp.Resp.json(500, "{\"ok\":false,\"error\":\"no installer screen on this TV\"}");
         }
-        apk.delete();
         JSONObject note = new JSONObject();
         note.put("kind", "install");
         note.put("package", name);

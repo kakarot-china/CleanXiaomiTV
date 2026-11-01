@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The maintenance page's APK uploads land in cache/install/; the FileProvider hands the
+     system installer a read-granted URI (file:// is banned since API 24). -->
+<paths>
+    <cache-path name="apk" path="install/" />
+</paths>

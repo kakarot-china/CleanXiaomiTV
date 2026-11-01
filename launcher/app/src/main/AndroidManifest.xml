@@ -95,11 +95,18 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.NoDisplay" />
-        <!-- Lands the PackageInstaller status callbacks (confirm dialog, success, failure) of the
-             maintenance service's installs and uninstalls; see MaintenanceReceiver. -->
-        <receiver
-            android:name=".MaintenanceReceiver"
-            android:exported="false" />
+        <!-- Lands the maintenance service's install results: the launcher hands APKs to the system
+             installer through a FileProvider URI and hears back via PACKAGE_ADDED broadcasts; see
+             Maintenance. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.majnioui.cleanxiaomitv.apk"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apk_paths" />
+        </provider>
         <!-- Home button for remotes that send KEYCODE_ALL_APPS (Xiaomi). Opt-in: HOME_KEY_SERVICE=1
              build-and-install.sh; see HomeKeyService. -->
         <service

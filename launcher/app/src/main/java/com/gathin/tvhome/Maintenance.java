@@ -2,9 +2,12 @@ package com.gathin.tvhome;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Process;
 import android.util.Log;
+
+import org.json.JSONObject;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -32,6 +35,9 @@ public final class Maintenance {
     private static final String KEY_TOKEN = "token";
 
     private static volatile SimpleHttp server;
+    /** Hears the system's PACKAGE_ADDED/REMOVED verdicts for the phone page's install/uninstall. */
+    private static android.content.BroadcastReceiver results;
+    private static Context resultsContext;
 
     private Maintenance() {
     }
@@ -106,6 +112,37 @@ public final class Maintenance {
         SimpleHttp next = new SimpleHttp(PORT, new MaintenanceApi(appCtx));
         if (!next.start()) return;   // port busy: a previous instance is still winding down
         server = next;
+        Context c = appCtx.getApplicationContext();
+        // The installer and uninstaller answer through package broadcasts (the TV confirms on
+        // screen; these fire when the user confirms). A replace also fires PACKAGE_REMOVED with
+        // EXTRA_REPLACING first — that one is not a verdict.
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED);
+        f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addDataScheme("package");
+        results = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context ctx, Intent i) {
+                boolean replacing = i.getBooleanExtra(Intent.EXTRA_REPLACING, false);
+                String action = i.getAction();
+                if (Intent.ACTION_PACKAGE_REMOVED.equals(action) && replacing) return;
+                String kind = Intent.ACTION_PACKAGE_REMOVED.equals(action) ? "uninstall" : "install";
+                String pkg = i.getData() == null ? "" : i.getData().getSchemeSpecificPart();
+                JSONObject note = new JSONObject();
+                try {
+                    note.put("kind", kind);
+                    note.put("package", pkg);
+                    note.put("state", "success");
+                    note.put("message", "");
+                    note.put("at", System.currentTimeMillis());
+                } catch (Exception ignored) {
+                }
+                noteResult(ctx, note.toString());
+            }
+        };
+        resultsContext = c;
+        c.registerReceiver(results, f);
         Log.i(TAG, "maintenance page on " + url(appCtx));
     }
 
@@ -113,6 +150,14 @@ public final class Maintenance {
         SimpleHttp s = server;
         server = null;
         if (s != null) s.stop();
+        if (results != null && resultsContext != null) {
+            try {
+                resultsContext.unregisterReceiver(results);
+            } catch (Exception ignored) {
+            }
+        }
+        results = null;
+        resultsContext = null;
     }
 
     private static SharedPreferences prefs(Context ctx) {
