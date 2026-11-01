@@ -87,9 +87,10 @@ The launcher can host a small maintenance page itself: Settings → theme → **
 service on, and a QR code shows the address (`http://<tv-ip>:8355/?t=<token>`). Scanning it with a
 phone opens a page that installs APKs (the TV shows the system confirmation dialog for the remote),
 lists, launches and uninstalls apps, edits the same theme file the settings screen writes, uploads
-or deletes the wallpaper, and restarts the home screen. Everything under `/api` requires the token
-from the QR code; the service is off until switched on, and dies with the launcher process it lives
-in. What it deliberately cannot do is the shell-only work — per-user uninstalling of system apps,
+or deletes the wallpaper, and applies changes in place — the home screen reloads without a restart,
+and every change is snapshotted into a restorable change history (see the Maintenance category).
+Everything under `/api` requires the token from the QR code; the service is off until switched on,
+and dies with the launcher process it lives in. What it deliberately cannot do is the shell-only work — per-user uninstalling of system apps,
 `pm clear`, restoring uninstalled system apps — which stays with adb and the debloat scripts.
 
 ## Undo
