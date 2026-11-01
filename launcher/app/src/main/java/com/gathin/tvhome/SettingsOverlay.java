@@ -102,6 +102,23 @@ final class SettingsOverlay {
         return put(key, a);
     }
 
+    /** Puts several keys in one write: one snapshot, one history entry (the weather place is
+         three keys that belong together). */
+    boolean putAll(JSONObject batch) {
+        if (file == null || batch == null || batch.length() == 0) return false;
+        JSONObject json = read();
+        try {
+            java.util.Iterator<String> it = batch.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                json.put(k, batch.get(k));
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return write(json);
+    }
+
     /** Replaces the whole overlay at once (the maintenance page writes a whole edited file). */
     boolean replaceAll(JSONObject json) {
         if (file == null) return false;

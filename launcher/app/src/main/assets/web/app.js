@@ -134,6 +134,38 @@ $("applist").onclick = async e => {
   } catch (err) { toast("失败：" + err.message); }
 };
 
+
+/* 历史明细的人话版：键名翻译、布尔译成开/关；天气的三个键合并成一行「天气城市」。 */
+const KEY_LABEL = { home_photo: "背景每日图", background_color: "背景色", icon_tile_banners: "图标合成横幅",
+  icon_tile_fill: "图标占瓦片高度", module_cards: "模块卡片", now_playing: "正在播放胶囊",
+  include_phone_apps: "显示手机版应用", show_home_settings_shortcut: "默认桌面入口",
+  live_tv_package: "直播电视应用", hidden_apps: "隐藏的应用", dock_apps: "Dock 常驻应用",
+  columns: "Dock 槽位数量", grid_columns: "网格每行列数", rows_below_dock: "Dock 下方保留行数",
+  dream_photos: "屏保每日照片", dream_analog: "屏保模拟时钟", shamsi_date: "波斯历日期",
+  home_prayer: "桌面礼拜时间", dream_prayer: "屏保礼拜时间", dream_athkar: "屏保赞词",
+  prayer_method: "礼拜计算方法", wallpaper: "自定义壁纸",
+  weather_latitude: "天气纬度", weather_longitude: "天气经度", weather_place: "天气城市", vpn_app: "VPN 应用" };
+
+function fmtVal(v) {
+  if (v === "true") return "开";
+  if (v === "false") return "关";
+  return v || "（未设置）";
+}
+
+function describeChanges(changes) {
+  const keys = changes.map(c => c.key);
+  const wIdx = k => keys.indexOf("weather_" + k);
+  let rows = [];
+  if (wIdx("latitude") >= 0 && wIdx("longitude") >= 0 && wIdx("place") >= 0) {
+    const place = changes[wIdx("place")];
+    rows.push(`<div>· 天气城市：${esc(fmtVal(place.from))} → ${esc(fmtVal(place.to))}</div>`);
+  } else {
+    for (const c of changes)
+      rows.push(`<div>· ${esc(KEY_LABEL[c.key] || c.key)}：${esc(fmtVal(c.from))} → ${esc(fmtVal(c.to))}</div>`);
+  }
+  return rows.join("");
+}
+
 // ---------- 安装 ----------
 
 async function uploadApk(file) {
@@ -492,8 +524,7 @@ async function loadHistory() {
     if (!b.items.length) { box.innerHTML = ""; return; }
     box.innerHTML = `<div class="cat">修改历史（改前自动备份）</div>` + b.items.slice(0, 30).map(it => {
       const when = new Date(it.at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-      const chg = (it.changes || []).map(c =>
-        `<div>· ${esc(c.key)}：${esc(c.from || "（未设置）")} → ${esc(c.to || "（删除）")}</div>`).join("");
+      const chg = describeChanges(it.changes || []);
       return `<div class="hist"><div class="t">
         <span>${when} · ${SOURCE_LABEL[it.source] || it.source || "?"} · ${ACTION_LABEL[it.action] || it.action || "修改"}</span>
         ${it.backup ? `<button data-b="${esc(it.backup)}">恢复</button>` : ""}</div>

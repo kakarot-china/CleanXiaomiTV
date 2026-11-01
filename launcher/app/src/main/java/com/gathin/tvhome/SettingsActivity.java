@@ -324,9 +324,15 @@ public final class SettingsActivity extends Activity {
             if (answer.length == 0) return it.display;
             int i = indexOf(lats, answer[0]);
             if (i < 0) return it.display;
-            overlay.put("weather_latitude", blank(lats[i]));
-            overlay.put("weather_longitude", blank(lons[i]));
-            overlay.put("weather_place", blank(places[i]));
+            // Three keys, one write: the history shows one "weather place" change, not three.
+            JSONObject batch = new JSONObject();
+            try {
+                batch.put("weather_latitude", blank(lats[i]));
+                batch.put("weather_longitude", blank(lons[i]));
+                batch.put("weather_place", blank(places[i]));
+            } catch (Exception ignored) {
+            }
+            overlay.putAll(batch);
             return SENTINEL.equals(places[i]) ? getString(R.string.set_none) : places[i];
         };
         return it;
