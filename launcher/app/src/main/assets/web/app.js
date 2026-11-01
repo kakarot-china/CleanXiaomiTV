@@ -89,6 +89,7 @@ function appRow(a) {
   if (a.launchable) btns.push(`<button data-act="open">打开</button>`);
   if (!a.protected) btns.push(`<button data-act="un" class="un">卸载</button>`);
   return `<div class="row" data-pkg="${a.package}">
+    <img class="ic" loading="lazy" src="/api/icon/${a.package}?t=${TOKEN}" onerror="this.remove()">
     <div class="info"><div class="name">${esc(a.label || a.package)}${tags}</div>
       <div class="sub">${esc(a.package)}${a.version ? " · " + esc(a.version) : ""}</div></div>
     ${btns.join("")}</div>`;
@@ -341,7 +342,7 @@ function renderItem(it) {
   } else if (it.t === "color") body = `<input type="color" data-k="${it.k}" value="${normColor(v)}">`;
   else if (it.t === "app") body = `<select data-k="${it.k}"></select>`;
   else if (it.t === "multi") body = `<div class="chips" data-k="${it.k}"></div>`;
-  else if (it.t === "dock") body = `<div class="chips" data-k="${it.k}"></div><div class="chips"><span class="chip" data-add="${it.k}">＋ 添加应用</span></div>`;
+  else if (it.t === "dock") body = `<div class="docklist" data-k="${it.k}"></div><div class="chips"><span class="chip" data-add="${it.k}">＋ 添加应用</span></div>`;
   else if (it.t === "weather") body = `<select data-k="weather"></select>`;
   else if (it.t === "wallpaper") body = `<span class="chip" data-w="up">上传</span> <span class="chip" data-w="del">删除</span>`;
   return `<div class="item"><div class="t"><div><div class="name">${it.n}</div>
@@ -388,39 +389,53 @@ function bindConfig() {
   document.querySelectorAll("input[type=color][data-k]").forEach(inp => {
     inp.onchange = () => DRAFT[inp.dataset.k] = inp.value.toUpperCase();
   });
-  // multi + dock chips
+  // multi + dock
   document.querySelectorAll(".chips[data-k]").forEach(box => {
     const k = box.dataset.k;
     const chosen = Array.isArray(DRAFT[k]) ? DRAFT[k].slice() : [];
     const draw = () => {
-      if (k === "multi") {
-        box.innerHTML = APPS.map(a => `<span class="chip ${chosen.includes(a.package) ? "on" : ""}" data-p="${esc(a.package)}">${esc(a.label || a.package)}</span>`).join("");
-        box.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
-          const p = ch.dataset.p, i = chosen.indexOf(p);
-          i < 0 ? chosen.push(p) : chosen.splice(i, 1);
-          ch.classList.toggle("on");
-        });
-      } else {
-        box.innerHTML = chosen.map(p => {
-          const a = APPS.find(x => x.package === p);
-          return `<span class="chip on">${esc(a ? a.label : p)}<span class="x" data-rm="${esc(p)}">✕</span></span>`;
-        }).join("") || `<span class="chip">空（用内置 Dock）</span>`;
-        box.querySelectorAll(".x").forEach(x => x.onclick = () => {
-          chosen.splice(chosen.indexOf(x.dataset.rm), 1);
-          DRAFT[k] = chosen.slice();
-          draw();
-        });
-      }
+      box.innerHTML = APPS.map(a => `<span class="chip ${chosen.includes(a.package) ? "on" : ""}" data-p="${esc(a.package)}">${esc(a.label || a.package)}</span>`).join("");
+      box.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
+        const p = ch.dataset.p, i = chosen.indexOf(p);
+        i < 0 ? chosen.push(p) : chosen.splice(i, 1);
+        ch.classList.toggle("on");
+      });
       DRAFT[k] = chosen.slice();
     };
     draw();
   });
-  document.querySelectorAll(".chip[data-add]").forEach(ch => ch.onclick = async () => {
+  // Dock：有序列表，↑↓ 调序、✕ 移除、＋ 从应用列表添加
+  document.querySelectorAll(".docklist[data-k]").forEach(box => {
+    const k = box.dataset.k;
+    const list = Array.isArray(DRAFT[k]) ? DRAFT[k].slice() : [];
+    const draw = () => {
+      box.innerHTML = list.map((p, i) => {
+        const a = APPS.find(x => x.package === p);
+        return `<div class="dockrow"><button class="mv" data-mv="${i}" data-d="-1" ${i === 0 ? "disabled" : ""}>↑</button>
+          <span class="chip on">${i + 1}. ${esc(a ? a.label : p)}</span>
+          <button class="mv" data-mv="${i}" data-d="1" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="mv" data-rm="${i}">✕</button></div>`;
+      }).join("") || `<div class="hint" style="color:var(--dim);font-size:12px">空（桌面用内置 Dock）</div>`;
+      DRAFT[k] = list.slice();
+      box.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => {
+        const i = +b.dataset.mv, d = +b.dataset.d;
+        [list[i], list[i + d]] = [list[i + d], list[i]];
+        draw();
+      });
+      box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
+        list.splice(+b.dataset.rm, 1);
+        draw();
+      });
+    };
+    draw();
+  });
+  document.querySelectorAll(".chip[data-add]").forEach(ch => ch.onclick = () => {
     const k = ch.dataset.add;
-    const pick = prompt("输入要添加到 Dock 的应用包名（或直接在电视上编辑）：");
-    if (!pick) return;
-    DRAFT[k] = [...(DRAFT[k] || []), pick.trim()];
-    renderConfig();
+    const list = Array.isArray(DRAFT[k]) ? DRAFT[k] : [];
+    pickApp("添加到 Dock", a => !list.includes(a.package), a => {
+      DRAFT[k] = [...list, a.package];
+      renderConfig();
+    });
   });
   // wallpaper
   document.querySelectorAll(".chip[data-w]").forEach(ch => ch.onclick = () => {
@@ -442,6 +457,60 @@ function bindConfig() {
   });
 }
 
+/* 从已装应用里挑一个（Dock 添加等）；`ok` 过滤，`onPick` 收到选中的应用。 */
+function pickApp(title, ok, onPick) {
+  $("mtitle").textContent = title;
+  $("msearch").value = "";
+  const draw = q => {
+    const list = APPS.filter(a => ok(a) && (!q || a.label.toLowerCase().includes(q) || a.package.toLowerCase().includes(q)));
+    $("mlist").innerHTML = list.map(a => appRow(a)).join("") || `<div class="empty">没有匹配的应用</div>`;
+    $("mlist").querySelectorAll(".row").forEach(row => row.onclick = () => {
+      const a = APPS.find(x => x.package === row.dataset.pkg);
+      closeModal();
+      if (a) onPick(a);
+    });
+    // 弹层里的行不该带「打开/卸载」按钮
+    $("mlist").querySelectorAll("button").forEach(b => b.remove());
+  };
+  $("msearch").oninput = () => draw($("msearch").value.trim().toLowerCase());
+  draw("");
+  $("modal").classList.remove("hidden");
+}
+function closeModal() { $("modal").classList.add("hidden"); }
+$("mclose").onclick = closeModal;
+$("modal").onclick = e => { if (e.target === $("modal")) closeModal(); };
+
+// ---------- 修改历史 ----------
+
+const SOURCE_LABEL = { tv: "电视", phone: "手机", external: "电脑" };
+const ACTION_LABEL = { write: "修改", clear: "恢复默认", restore: "恢复备份" };
+
+async function loadHistory() {
+  const box = $("cfghistory");
+  try {
+    const b = await api("/api/config/history");
+    if (!b.items.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="cat">修改历史（改前自动备份）</div>` + b.items.slice(0, 30).map(it => {
+      const when = new Date(it.at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const chg = (it.changes || []).map(c =>
+        `<div>· ${esc(c.key)}：${esc(c.from || "（未设置）")} → ${esc(c.to || "（删除）")}</div>`).join("");
+      return `<div class="hist"><div class="t">
+        <span>${when} · ${SOURCE_LABEL[it.source] || it.source || "?"} · ${ACTION_LABEL[it.action] || it.action || "修改"}</span>
+        ${it.backup ? `<button data-b="${esc(it.backup)}">恢复</button>` : ""}</div>
+        ${chg ? `<details><summary>${chg.length ? it.changes.length : 0} 处修改</summary>${chg}</details>` : ""}</div>`;
+    }).join("");
+    box.querySelectorAll("button[data-b]").forEach(btn => btn.onclick = async () => {
+      if (!confirm("恢复这份备份？当前设置会先自动备份，可再次恢复回来。")) return;
+      try {
+        await api("/api/config/restore", { method: "POST", body: JSON.stringify({ backup: btn.dataset.b }) });
+        toast("已恢复，桌面重载中");
+        loadConfig();
+        loadHistory();
+      } catch (e) { toast("恢复失败：" + e.message); }
+    });
+  } catch (_) { box.innerHTML = ""; }
+}
+
 $("cfgsave").onclick = async () => {
   try {
     // 从电视上的现值出发，只叠加表单里出现过的键 —— 其余内容原样保留。
@@ -458,8 +527,8 @@ $("cfgsave").onclick = async () => {
     }
     await api("/api/config", { method: "PUT", body: JSON.stringify(out) });
     CFG = out;
-    toast("已保存" + ($("autolive").checked ? "，桌面重启中…" : "，重启桌面后生效"));
-    if ($("autolive").checked) restartHome();
+    toast("已保存，桌面已自动应用");
+    loadHistory();
   } catch (e) { toast("保存失败：" + e.message); }
 };
 
@@ -467,8 +536,9 @@ $("cfgreset").onclick = async () => {
   if (!confirm("删除电视上的配置文件，全部回到桌面内置默认值？")) return;
   try {
     await api("/api/config", { method: "DELETE" });
-    toast("已恢复默认" + ($("autolive").checked ? "，桌面重启中…" : ""));
-    if ($("autolive").checked) restartHome(); else loadConfig();
+    toast("已恢复默认，桌面已自动应用");
+    loadConfig();
+    loadHistory();
   } catch (e) { toast(e.message); }
 };
 
@@ -494,4 +564,5 @@ async function restartHome() {
   await refreshStatus();
   loadApps();
   loadConfig();
+  loadHistory();
 })();

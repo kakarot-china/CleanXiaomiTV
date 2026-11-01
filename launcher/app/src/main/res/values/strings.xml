@@ -150,4 +150,26 @@
     <string name="maint_qr_title">Open on the phone</string>
     <string name="maint_token_label">Pairing token: %1$s</string>
     <string name="maint_not_on">Turn the maintenance service on first.</string>
+    <string name="maint_history">Change history</string>
+    <string name="maint_history_hint">Every change is snapshotted first; restore any earlier state.</string>
+    <string name="maint_apply">Apply changes now</string>
+    <string name="maint_apply_hint">Reloads the theme in place; no restart.</string>
+    <string name="maint_applied">Applied</string>
+    <string name="maint_no_history">No changes recorded yet</string>
+    <string name="maint_restore">Restore</string>
+    <string name="maint_restore_confirm">Restore this snapshot? The current settings are backed up first, so this can be undone.</string>
+    <string name="maint_restored">Restored; the home screen is reloading</string>
+    <string name="maint_restore_failed">Could not restore the backup</string>
+    <string name="maint_no_backup">No snapshot attached to this entry</string>
+    <string name="maint_history_row">%1$s · %2$s · %3$s</string>
+    <string name="maint_source_tv">TV</string>
+    <string name="maint_source_phone">Phone</string>
+    <string name="maint_source_pc">PC</string>
+    <string name="maint_action_write">edits</string>
+    <string name="maint_action_clear">reset to defaults</string>
+    <string name="maint_action_restore">restore</string>
+    <plurals name="maint_change_count">
+        <item quantity="one">%1$d change</item>
+        <item quantity="other">%1$d changes</item>
+    </plurals>
 </resources>

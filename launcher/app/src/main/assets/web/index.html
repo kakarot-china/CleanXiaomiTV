@@ -38,15 +38,22 @@
   <section id="sec-config" class="hidden">
     <div id="cfgform"><div class="empty">加载中…</div></div>
     <div class="cfgbar">
-      <label class="chk"><input id="autolive" type="checkbox"> 保存后立即重启桌面生效</label>
       <div class="btns">
-        <button id="cfgsave" class="primary">保存</button>
+        <button id="cfgsave" class="primary">保存并应用</button>
         <button id="cfgreset">恢复默认</button>
-        <button id="cfgrestart">重启桌面</button>
+        <button id="cfgrestart">强制重启</button>
       </div>
+      <div class="hint" style="color:var(--dim);font-size:12px;margin-top:6px">保存后桌面自动重载生效；「强制重启」仅作异常兜底。</div>
     </div>
+    <div id="cfghistory"></div>
   </section>
 </main>
+
+<div id="modal" class="modal hidden"><div class="sheet">
+  <div class="mhead"><b id="mtitle">选择应用</b><span id="mclose">✕</span></div>
+  <input id="msearch" type="search" placeholder="搜索">
+  <div id="mlist" class="mlist"></div>
+</div></div>
 
 <div id="toast" class="toast hidden"></div>
 <script src="app.js"></script>

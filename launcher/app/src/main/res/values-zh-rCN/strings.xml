@@ -147,4 +147,25 @@
     <string name="maint_qr_title">在手机上打开</string>
     <string name="maint_token_label">配对码：%1$s</string>
     <string name="maint_not_on">请先打开维护服务。</string>
+    <string name="maint_history">修改历史</string>
+    <string name="maint_history_hint">每次修改前自动备份，可随时恢复到任一历史状态。</string>
+    <string name="maint_apply">立即应用更改</string>
+    <string name="maint_apply_hint">不重启桌面，原位重载主题。</string>
+    <string name="maint_applied">已应用</string>
+    <string name="maint_no_history">还没有修改记录</string>
+    <string name="maint_restore">恢复</string>
+    <string name="maint_restore_confirm">恢复这份备份？当前设置会先自动备份，可再次恢复回来。</string>
+    <string name="maint_restored">已恢复，桌面重载中</string>
+    <string name="maint_restore_failed">恢复失败</string>
+    <string name="maint_no_backup">这条记录没有附带备份快照</string>
+    <string name="maint_history_row">%1$s · %2$s · %3$s</string>
+    <string name="maint_source_tv">电视</string>
+    <string name="maint_source_phone">手机</string>
+    <string name="maint_source_pc">电脑</string>
+    <string name="maint_action_write">修改</string>
+    <string name="maint_action_clear">恢复默认</string>
+    <string name="maint_action_restore">恢复备份</string>
+    <plurals name="maint_change_count">
+        <item quantity="other">%1$d 处修改</item>
+    </plurals>
 </resources>

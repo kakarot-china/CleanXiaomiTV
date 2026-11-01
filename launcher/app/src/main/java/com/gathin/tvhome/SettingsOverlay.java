@@ -26,15 +26,36 @@ final class SettingsOverlay {
     private static final String TAG = "SettingsOverlay";
 
     private final File file;
+    private final ConfigHistory history;
+    /** Who is writing (ConfigHistory records it): "tv" here, "phone" on the maintenance page's copy. */
+    String source = "tv";
 
     SettingsOverlay(Context ctx) {
         File dir = Config.dir(ctx);
         file = dir == null ? null : new File(dir, Config.FILE_NAME);
+        history = dir == null ? null : new ConfigHistory(dir, file);
     }
 
     /** The overlay kept at an explicit file; the unit tests (src/test) use this. */
     SettingsOverlay(File file) {
         this.file = file;
+        history = null;   // tests drive the file logic without history around
+    }
+
+    /** Notified after every successful write; MainActivity hooks its live re-apply here. A field
+        rather than a hard call so the JVM tests run the file logic without android classes. */
+    interface WriteListener {
+        void onOverlayWritten();
+    }
+
+    private static volatile WriteListener writeListener;
+
+    static void setWriteListener(WriteListener l) {
+        writeListener = l;
+    }
+
+    ConfigHistory history() {
+        return history;
     }
 
     boolean available() {
@@ -100,7 +121,14 @@ final class SettingsOverlay {
     /** Undoes every value set here by removing the overlay: back to the built-in config.xml. */
     boolean clear() {
         if (file == null) return false;
+        JSONObject before = read();
         boolean gone = !file.exists() || file.delete();
+        if (gone) {
+            if (history != null) history.beforeWrite(before.length() > 0 ? before : null,
+                    new JSONObject(), source, "clear");
+            WriteListener l = writeListener;
+            if (l != null) l.onOverlayWritten();
+        }
         return gone;
     }
 
@@ -109,6 +137,7 @@ final class SettingsOverlay {
     }
 
     private boolean write(JSONObject json) {
+        JSONObject before = hasAny() ? read() : null;
         File parent = file.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
         File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
@@ -127,11 +156,9 @@ final class SettingsOverlay {
         try {
             Files.move(tmp.toPath(), file.toPath(),
                     StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            return true;
         } catch (AtomicMoveNotSupportedException e) {
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                return true;
             } catch (IOException e2) {
                 Log.w(TAG, "moving " + tmp + ": " + e2.getMessage());
                 return false;
@@ -140,5 +167,10 @@ final class SettingsOverlay {
             Log.w(TAG, "moving " + tmp + ": " + e.getMessage());
             return false;
         }
+        // Landed: snapshot the replaced state, note what changed, and let the home screen reload.
+        if (history != null) history.beforeWrite(before, json, source, "write");
+        WriteListener l = writeListener;
+        if (l != null) l.onOverlayWritten();
+        return true;
     }
 }

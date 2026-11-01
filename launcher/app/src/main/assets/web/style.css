@@ -87,3 +87,34 @@ input[type=color] { padding: 2px; width: 52px; height: 34px; }
 .toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 20;
   max-width: 84vw; padding: 11px 18px; border-radius: 12px; background: #2b3038; color: var(--text);
   font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+
+/* 图标与应用行 */
+.row img.ic { width: 34px; height: 34px; border-radius: 9px; flex: none; background: var(--card2); }
+
+/* Dock 排序 */
+.dockrow { display: flex; align-items: center; gap: 6px; }
+.dockrow .chip { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.dockrow .mv { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card2); color: var(--dim); flex: none; }
+
+/* 历史备份 */
+#cfghistory { margin-top: 14px; }
+.hist { padding: 10px 12px; border-radius: 12px; background: var(--card); margin-bottom: 8px;
+  font-size: 13px; }
+.hist .t { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hist .t button { border: none; border-radius: 9px; padding: 6px 12px; background: var(--card2);
+  color: var(--text); }
+.hist .meta { color: var(--dim); }
+.hist details { margin-top: 6px; color: var(--dim); font-size: 12px; }
+.hist details div { padding: 1px 0; word-break: break-all; }
+
+/* 应用选择弹层 */
+.modal { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: flex;
+  align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; max-height: 78vh; display: flex; flex-direction: column;
+  background: var(--card); border-radius: 16px 16px 0 0; padding: 14px 16px; }
+.mhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.mhead span { color: var(--dim); padding: 4px 10px; }
+.mlist { overflow-y: auto; }
+.mlist .row { border-bottom: 1px solid var(--line); cursor: pointer; }

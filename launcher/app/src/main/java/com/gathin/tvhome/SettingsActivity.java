@@ -24,6 +24,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -184,10 +186,15 @@ public final class SettingsActivity extends Activity {
         List<Item> maint = new ArrayList<>();
         maint.add(maintenanceToggle());
         maint.add(action(R.string.maint_qr, R.string.maint_qr_hint, this::showQrDialog));
+        maint.add(action(R.string.maint_history, R.string.maint_history_hint, this::showHistoryDialog));
         cats.add(new Category(getString(R.string.cat_maintenance), maint));
 
         List<Item> about = new ArrayList<>();
-        about.add(action(R.string.theme_restart, R.string.theme_restart_hint, this::restartHome));
+        about.add(action(R.string.maint_apply, R.string.maint_apply_hint,
+                () -> {
+                    MainActivity.reapply();
+                    Toast.makeText(this, R.string.maint_applied, Toast.LENGTH_SHORT).show();
+                }));
         about.add(action(R.string.theme_reset, R.string.theme_reset_hint, this::reset));
         String path = overlay.path();
         about.add(new Item(INFO, getString(R.string.set_overlay),
@@ -328,6 +335,76 @@ public final class SettingsActivity extends Activity {
     /** The preset that means "nothing set": empty longitude hides the weather line again. */
     private static String blank(String value) {
         return SENTINEL.equals(value) ? "" : value;
+    }
+
+    /** The recorded changes, newest first; picking one restores it (the current state is kept). */
+    private void showHistoryDialog() {
+        if (overlay.history() == null) {
+            Toast.makeText(this, R.string.theme_no_storage, Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<JSONObject> items = overlay.history().history();
+        if (items.isEmpty()) {
+            Toast.makeText(this, R.string.maint_no_history, Toast.LENGTH_LONG).show();
+            return;
+        }
+        java.text.SimpleDateFormat day =
+                new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault());
+        String[] labels = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            JSONObject it = items.get(i);
+            String when = it.optLong("at") > 0 ? day.format(new java.util.Date(it.optLong("at"))) : "?";
+            int n = it.optJSONArray("changes") == null ? 0 : it.optJSONArray("changes").length();
+            String changes = getResources().getQuantityString(R.plurals.maint_change_count, n, n);
+            labels[i] = getString(R.string.maint_history_row, when,
+                    sourceLabel(it.optString("source")) + " · " + actionLabel(it.optString("action")),
+                    changes);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.maint_history)
+                .setItems(labels, (d, w) -> confirmRestore(items.get(w)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static int sourceLabel(String s) {
+        switch (s == null ? "" : s) {
+            case "phone": return R.string.maint_source_phone;
+            case "external": return R.string.maint_source_pc;
+            default: return R.string.maint_source_tv;
+        }
+    }
+
+    private static int actionLabel(String a) {
+        switch (a == null ? "" : a) {
+            case "clear": return R.string.maint_action_clear;
+            case "restore": return R.string.maint_action_restore;
+            default: return R.string.maint_action_write;
+        }
+    }
+
+    private void confirmRestore(JSONObject item) {
+        String backup = item.optString("backup");
+        if (backup == null || backup.isEmpty()) {
+            Toast.makeText(this, R.string.maint_no_backup, Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.maint_restore)
+                .setMessage(R.string.maint_restore_confirm)
+                .setPositiveButton(R.string.maint_restore, (d, w) -> {
+                    if (overlay.history().restore(backup, "tv")) {
+                        MainActivity.reapply();
+                        Toast.makeText(this, R.string.maint_restored, Toast.LENGTH_SHORT).show();
+                        build();
+                        showCategory(0);
+                        pick(0);
+                    } else {
+                        Toast.makeText(this, R.string.maint_restore_failed, Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private Item action(int title, int summary, Runnable body) {

@@ -229,14 +229,57 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     };
 
+    // ---- config.json applied without a restart ---------------------------------------------------
+
+    /** The live instance, for the re-apply the settings screen and the phone page ask for. */
+    private static MainActivity running;
+    /** Anything outside this process (the PC tool over adb) pokes this to ask for a re-apply. */
+    static final String ACTION_REAPPLY = "com.gathin.tvhome.REAPPLY";
+
+    private final BroadcastReceiver reapplyReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            reapply();
+        }
+    };
+
+    private static final Handler REAPPLY_HANDLER = new Handler(Looper.getMainLooper());
+    private static Runnable pendingReapply;
+
+    /** Re-applies config.json in place: the home screen reloads instead of the process restarting.
+        Bursts of writes (a settings spree) collapse into one reload. */
+    static void reapplySoon() {
+        if (pendingReapply != null) REAPPLY_HANDLER.removeCallbacks(pendingReapply);
+        pendingReapply = () -> {
+            pendingReapply = null;
+            reapply();
+        };
+        REAPPLY_HANDLER.postDelayed(pendingReapply, 600);
+    }
+
+    /** The immediate variant: the running home screen re-runs onCreate and re-reads everything. */
+    static void reapply() {
+        MainActivity a = running;
+        if (a != null) a.recreate();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
+        running = this;
+        SettingsOverlay.setWriteListener(MainActivity::reapplySoon);
+        registerReceiver(reapplyReceiver, new IntentFilter(ACTION_REAPPLY));
         // The phone-facing maintenance service rides in this process when switched on; bring it
         // back the way the home screen itself comes back, after Android reclaimed the launcher.
         Maintenance.ensureStarted(this);
+        // The PC tool may have rewritten config.json over adb while we were away: snapshot what it
+        // replaced before the old state is forgotten, and prune old snapshots while we are up.
+        new Thread(() -> {
+            File dir = Config.dir(this);
+            if (dir != null) new ConfigHistory(dir, new File(dir, Config.FILE_NAME)).reconcile("external");
+        }, "maint-history").start();
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         Config cfg = Config.load(this);
         COLUMNS = cfg.columns;
@@ -616,6 +659,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (running == this) running = null;
+        unregisterReceiver(reapplyReceiver);
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.unregisterCallback(inputCallback);

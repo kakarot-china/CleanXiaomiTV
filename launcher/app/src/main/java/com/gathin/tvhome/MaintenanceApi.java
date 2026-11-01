@@ -7,7 +7,10 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.Log;
 
@@ -63,6 +66,7 @@ final class MaintenanceApi implements SimpleHttp.Handler {
         ctx = appCtx;
         pm = ctx.getPackageManager();
         overlay = new SettingsOverlay(ctx);
+        overlay.source = "phone";
     }
 
     private static final class Cached {
@@ -83,6 +87,10 @@ final class MaintenanceApi implements SimpleHttp.Handler {
                 : path.equals("/style.css") ? asset("web/style.css", "text/css; charset=utf-8")
                 : SimpleHttp.Resp.json(404, "{\"ok\":false,\"error\":\"not found\"}");
 
+        // Icons come in through <img> tags, which cannot send headers; the token rides in the query.
+        if (req.method.equals("GET") && path.startsWith("/api/icon/"))
+            return icon(path.substring("/api/icon/".length()));
+
         // The pairing token: wherever the QR code leads, everything under /api requires it.
         String token = req.params.get("t");
         if (token == null) token = req.header("x-token");
@@ -99,6 +107,8 @@ final class MaintenanceApi implements SimpleHttp.Handler {
             case "GET /api/config": return configGet();
             case "PUT /api/config": return configPut(req);
             case "DELETE /api/config": return configReset();
+            case "GET /api/config/history": return configHistory();
+            case "POST /api/config/restore": return configRestore(req);
             case "PUT /api/wallpaper": return wallpaperPut(req);
             case "DELETE /api/wallpaper": return wallpaperDelete();
             case "POST /api/home/restart": return delayed(() -> Maintenance.restartHome(ctx),
@@ -328,7 +338,69 @@ final class MaintenanceApi implements SimpleHttp.Handler {
     private SimpleHttp.Resp configReset() {
         if (!overlay.clear())
             return SimpleHttp.Resp.json(500, "{\"ok\":false,\"error\":\"could not delete the theme file\"}");
-        return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"defaults restored\"}");
+        return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"defaults restored and applied\"}");
+    }
+
+    /** The recorded changes, newest first — the phone page lists and restores from these. */
+    private SimpleHttp.Resp configHistory() throws Exception {
+        JSONArray items = new JSONArray();
+        ConfigHistory h = overlay.history();
+        if (h != null) for (JSONObject it : h.history()) items.put(it);
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("items", items);
+        return SimpleHttp.Resp.json(200, out.toString());
+    }
+
+    private SimpleHttp.Resp configRestore(SimpleHttp.Req req) throws Exception {
+        String body = new String(req.readBody(1024), StandardCharsets.UTF_8).trim();
+        String backup = new JSONObject(body.isEmpty() ? "{}" : body).optString("backup", "").trim();
+        ConfigHistory h = overlay.history();
+        if (h == null || !h.restore(backup, "phone"))
+            return SimpleHttp.Resp.json(400, "{\"ok\":false,\"error\":\"no such backup\"}");
+        MainActivity.reapply();
+        return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"restored and applied\"}");
+    }
+
+    /** An app's launcher icon as PNG, cached on disk; <img> tags cannot send the token header. */
+    private SimpleHttp.Resp icon(String pkg) {
+        if (!pkg.matches(PKG_RE)) return SimpleHttp.Resp.json(400, "{\"ok\":false,\"error\":\"bad package name\"}");
+        File cache = new File(new File(ctx.getCacheDir(), "icons"), pkg + ".png");
+        byte[] png = readIconCache(cache);
+        if (png == null) {
+            Drawable d;
+            try {
+                d = pm.getApplicationIcon(pkg);
+            } catch (Exception e) {
+                return SimpleHttp.Resp.json(404, "{\"ok\":false,\"error\":\"no such app\"}");
+            }
+            int size = 128;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            png = out.toByteArray();
+            cache.getParentFile().mkdirs();
+            try (java.io.FileOutputStream f = new java.io.FileOutputStream(cache)) {
+                f.write(png);
+            } catch (Exception ignored) {
+            }
+        }
+        return SimpleHttp.Resp.bytes(200, "image/png", png);
+    }
+
+    private static byte[] readIconCache(File f) {
+        if (!f.isFile()) return null;
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] buf = new byte[(int) f.length()];
+            int n = 0, r;
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+            return buf;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ---------- the wallpaper ----------
@@ -363,7 +435,8 @@ final class MaintenanceApi implements SimpleHttp.Handler {
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         // An uploaded wallpaper that config.json had switched off should show up.
         if (Boolean.FALSE.equals(overlay.read().opt("wallpaper"))) overlay.put("wallpaper", true);
-        return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"restart the home screen to apply\"}");
+        MainActivity.reapplySoon();
+        return SimpleHttp.Resp.json(200, "{\"ok\":true,\"note\":\"wallpaper applied\"}");
     }
 
     private SimpleHttp.Resp wallpaperDelete() {
