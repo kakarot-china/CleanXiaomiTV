@@ -147,6 +147,7 @@
     <string name="maint_qr_title">在手机上打开</string>
     <string name="maint_token_label">配对码：%1$s</string>
     <string name="maint_not_on">请先打开维护服务。</string>
+    <string name="maint_turn_off">关闭服务</string>
     <string name="maint_history">修改历史</string>
     <string name="maint_history_hint">每次修改前自动备份，可随时恢复到任一历史状态。</string>
     <string name="maint_apply">立即应用更改</string>

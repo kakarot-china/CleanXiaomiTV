@@ -66,6 +66,8 @@ final class QrDialog {
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.maint_qr_title)
                 .setView(box)
+                .setNegativeButton(R.string.maint_turn_off,
+                        (d, w) -> Maintenance.setEnabled(activity, false))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
     }

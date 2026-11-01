@@ -968,8 +968,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addSettingsRow(rows, popup, R.drawable.ic_settings, R.string.system_settings, 2);
         if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.module_cards, 3);
         addMaintenanceRow(rows, popup);
-        // The service is usually already on when this menu opens: keep the QR one tap away.
-        addMaintenanceQrRow(rows, popup);
         // Switches that stay on the TV (Config.setToggle); the screensaver reads them when it next starts.
         addSeparator(rows);
         Config cfg = Config.load(this);
@@ -1041,20 +1039,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rows.addView(row);
     }
 
-    /** Opens the pairing QR; toasts a hint when the service is off. */
-    private void addMaintenanceQrRow(LinearLayout rows, PopupWindow popup) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(R.drawable.ic_maint);
-        ((TextView) row.findViewById(R.id.title)).setText(R.string.maint_qr);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        row.findViewById(R.id.status).setVisibility(View.GONE);
-        row.setOnClickListener(v -> {
-            popup.dismiss();
-            QrDialog.show(this);
-        });
-        rows.addView(row);
-    }
-
     /** Maintenance service switch: unlike the theme toggles it starts and stops the server live,
         and switching it on opens the pairing QR right away — no digging for it in the settings. */
     private void addMaintenanceRow(LinearLayout rows, PopupWindow popup) {
@@ -1069,14 +1053,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             dot.setVisibility(on[0] ? View.VISIBLE : View.GONE);
         };
         show.run();
+        // One row for everything: off → on pops the QR; already on → the QR dialog (which also
+        // carries the off button). The theme settings page keeps the plain two-way toggle.
         row.setOnClickListener(v -> {
-            on[0] = !on[0];
-            Maintenance.setEnabled(this, on[0]);
-            show.run();
             if (on[0]) {
                 popup.dismiss();
                 QrDialog.show(this);
+                return;
             }
+            on[0] = true;
+            Maintenance.setEnabled(this, true);
+            show.run();
+            popup.dismiss();
+            QrDialog.show(this);
         });
         rows.addView(row);
     }
