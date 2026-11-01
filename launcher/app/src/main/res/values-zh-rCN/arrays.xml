@@ -18,4 +18,33 @@
         <item>12 法国</item>
         <item>13 土耳其</item>
     </string-array>
+    <!-- 修改历史里 config.json 各键的中文叫法；"键|名称"。 -->
+    <string-array name="config_key_labels">
+        <item>home_photo|背景每日图</item>
+        <item>background_color|背景色</item>
+        <item>icon_tile_banners|图标合成横幅</item>
+        <item>icon_tile_fill|图标占瓦片高度</item>
+        <item>module_cards|模块卡片</item>
+        <item>now_playing|正在播放胶囊</item>
+        <item>include_phone_apps|显示手机版应用</item>
+        <item>show_home_settings_shortcut|默认桌面入口</item>
+        <item>live_tv_package|直播电视应用</item>
+        <item>hidden_apps|隐藏的应用</item>
+        <item>dock_apps|Dock 常驻应用</item>
+        <item>columns|Dock 槽位数量</item>
+        <item>grid_columns|网格每行列数</item>
+        <item>rows_below_dock|Dock 下方保留行数</item>
+        <item>dream_photos|屏保每日照片</item>
+        <item>dream_analog|屏保模拟时钟</item>
+        <item>shamsi_date|波斯历日期</item>
+        <item>home_prayer|桌面礼拜时间</item>
+        <item>dream_prayer|屏保礼拜时间</item>
+        <item>dream_athkar|屏保赞词</item>
+        <item>prayer_method|礼拜计算方法</item>
+        <item>wallpaper|自定义壁纸</item>
+        <item>weather_latitude|天气纬度</item>
+        <item>weather_longitude|天气经度</item>
+        <item>weather_place|天气城市</item>
+        <item>vpn_app|VPN 应用</item>
+    </string-array>
 </resources>

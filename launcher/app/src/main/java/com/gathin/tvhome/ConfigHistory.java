@@ -105,6 +105,50 @@ final class ConfigHistory {
         }
     }
 
+    /**
+     * One human-readable summary of a change list — the same wording every surface shows. The
+     * weather place's three keys fold into one line; booleans read as `onWord`/`offWord`; an
+     * empty value reads as `unsetWord`. `labels` maps technical keys to display names; unknown
+     * keys pass through. At most `maxLines` lines, then an ellipsis.
+     */
+    static String describe(JSONArray changes, java.util.Map<String, String> labels,
+                           String onWord, String offWord, String unsetWord, int maxLines) {
+        if (changes == null) return "";
+        java.util.List<String> keys = new ArrayList<>();
+        for (int i = 0; i < changes.length(); i++) {
+            JSONObject c = changes.optJSONObject(i);
+            if (c != null) keys.add(c.optString("key"));
+        }
+        boolean weatherTriple = keys.contains("weather_latitude") && keys.contains("weather_longitude")
+                && keys.contains("weather_place");
+        StringBuilder b = new StringBuilder();
+        int lines = 0;
+        for (int i = 0; i < changes.length(); i++) {
+            JSONObject c = changes.optJSONObject(i);
+            if (c == null) continue;
+            if (weatherTriple && "weather_latitude".equals(c.optString("key"))) continue;   // folded below
+            if (weatherTriple && "weather_longitude".equals(c.optString("key"))) continue;
+            String key = c.optString("key");
+            String label = labels != null && labels.containsKey(key) ? labels.get(key) : key;
+            String to = c.optString("to");
+            if (++lines > maxLines) {
+                b.append("\n…");
+                break;
+            }
+            if (b.length() > 0) b.append("\n");
+            b.append(label).append("：").append(word(c.optString("from"), onWord, offWord, unsetWord))
+             .append(" → ").append(word(to, onWord, offWord, unsetWord));
+        }
+        return b.toString();
+    }
+
+    private static String word(String v, String onWord, String offWord, String unsetWord) {
+        if (v == null || v.isEmpty()) return unsetWord;
+        if (v.equals("true")) return onWord;
+        if (v.equals("false")) return offWord;
+        return v;
+    }
+
     // ---------- restore (served by the settings screen and the phone page) ----------
 
     /** Snapshot file names, newest first, as they can be restored. */

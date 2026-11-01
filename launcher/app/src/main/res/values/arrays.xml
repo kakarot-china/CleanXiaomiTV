@@ -100,4 +100,33 @@
         <item>104.0668</item>
         <item>120.1551</item>
     </string-array>
+    <!-- Technical config.json keys as they read in the change history; "key|label". -->
+    <string-array name="config_key_labels">
+        <item>home_photo|Photo-of-the-day background</item>
+        <item>background_color|Background colour</item>
+        <item>icon_tile_banners|Icon tiles</item>
+        <item>icon_tile_fill|Icon size on tiles</item>
+        <item>module_cards|Module cards</item>
+        <item>now_playing|Now playing pill</item>
+        <item>include_phone_apps|Phone-entry apps</item>
+        <item>show_home_settings_shortcut|Default home tile</item>
+        <item>live_tv_package|Live TV app</item>
+        <item>hidden_apps|Hidden apps</item>
+        <item>dock_apps|Dock apps</item>
+        <item>columns|Dock slots</item>
+        <item>grid_columns|Tiles per row</item>
+        <item>rows_below_dock|Rows under the dock</item>
+        <item>dream_photos|Screensaver photos</item>
+        <item>dream_analog|Analog clock</item>
+        <item>shamsi_date|Solar Hijri date</item>
+        <item>home_prayer|Prayer times on Home</item>
+        <item>dream_prayer|Prayer times on screensaver</item>
+        <item>dream_athkar|Athkar on screensaver</item>
+        <item>prayer_method|Prayer calculation</item>
+        <item>wallpaper|Wallpaper</item>
+        <item>weather_latitude|Weather latitude</item>
+        <item>weather_longitude|Weather longitude</item>
+        <item>weather_place|Weather place</item>
+        <item>vpn_app|VPN app</item>
+    </string-array>
 </resources>

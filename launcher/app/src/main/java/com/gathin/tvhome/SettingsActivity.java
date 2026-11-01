@@ -360,17 +360,30 @@ public final class SettingsActivity extends Activity {
         for (int i = 0; i < items.size(); i++) {
             JSONObject it = items.get(i);
             String when = it.optLong("at") > 0 ? day.format(new java.util.Date(it.optLong("at"))) : "?";
-            int n = it.optJSONArray("changes") == null ? 0 : it.optJSONArray("changes").length();
-            String changes = getResources().getQuantityString(R.plurals.maint_change_count, n, n);
-            labels[i] = getString(R.string.maint_history_row, when,
-                    sourceLabel(it.optString("source")) + " · " + actionLabel(it.optString("action")),
-                    changes);
+            // Line 1: when, who, what kind. Line 2: the changes in plain words — the same wording
+            // the phone page shows (ConfigHistory.describe folds the weather keys, booleans read
+            // as On/Off), so every surface tells the same story.
+            String line1 = when + " · " + getString(sourceLabel(it.optString("source")))
+                    + " · " + getString(actionLabel(it.optString("action")));
+            String summary = ConfigHistory.describe(it.optJSONArray("changes"), keyLabels(),
+                    getString(R.string.toggle_on), getString(R.string.toggle_off), getString(R.string.set_none), 2);
+            labels[i] = summary.isEmpty() ? line1 : line1 + "\n" + summary;
         }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.maint_history)
                 .setItems(labels, (d, w) -> confirmRestore(items.get(w)))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** Technical key -> display name, from the config_key_labels arrays ("key|label"). */
+    private java.util.Map<String, String> keyLabels() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        for (String pair : getResources().getStringArray(R.array.config_key_labels)) {
+            int bar = pair.indexOf('|');
+            if (bar > 0) out.put(pair.substring(0, bar), pair.substring(bar + 1));
+        }
+        return out;
     }
 
     private static int sourceLabel(String s) {
