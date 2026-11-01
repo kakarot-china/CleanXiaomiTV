@@ -967,7 +967,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         addSettingsRow(rows, popup, R.drawable.ic_edit_dock, R.string.edit_dock, 1);
         addSettingsRow(rows, popup, R.drawable.ic_settings, R.string.system_settings, 2);
         if (moduleCards) addSettingsRow(rows, popup, R.drawable.ic_home_settings, R.string.module_cards, 3);
-        addMaintenanceRow(rows);
+        addMaintenanceRow(rows, popup);
         // Switches that stay on the TV (Config.setToggle); the screensaver reads them when it next starts.
         addSeparator(rows);
         Config cfg = Config.load(this);
@@ -1039,8 +1039,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rows.addView(row);
     }
 
-    /** Maintenance service switch: unlike the theme toggles it starts and stops the server live. */
-    private void addMaintenanceRow(LinearLayout rows) {
+    /** Maintenance service switch: unlike the theme toggles it starts and stops the server live,
+        and switching it on opens the pairing QR right away — no digging for it in the settings. */
+    private void addMaintenanceRow(LinearLayout rows, PopupWindow popup) {
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
         ((ImageView) row.findViewById(R.id.icon)).setImageResource(R.drawable.ic_maint);
         ((TextView) row.findViewById(R.id.title)).setText(R.string.maint_service);
@@ -1056,6 +1057,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             on[0] = !on[0];
             Maintenance.setEnabled(this, on[0]);
             show.run();
+            if (on[0]) {
+                popup.dismiss();
+                QrDialog.show(this);
+            }
         });
         rows.addView(row);
     }

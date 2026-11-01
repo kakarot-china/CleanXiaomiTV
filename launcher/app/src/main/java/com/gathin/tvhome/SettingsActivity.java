@@ -5,18 +5,18 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
+
+
+
+
 import android.os.Bundle;
 import android.os.Process;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
+
+
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -185,7 +185,7 @@ public final class SettingsActivity extends Activity {
 
         List<Item> maint = new ArrayList<>();
         maint.add(maintenanceToggle());
-        maint.add(action(R.string.maint_qr, R.string.maint_qr_hint, this::showQrDialog));
+        maint.add(action(R.string.maint_qr, R.string.maint_qr_hint, () -> QrDialog.show(this)));
         maint.add(action(R.string.maint_history, R.string.maint_history_hint, this::showHistoryDialog));
         cats.add(new Category(getString(R.string.cat_maintenance), maint));
 
@@ -425,72 +425,10 @@ public final class SettingsActivity extends Activity {
             boolean next = Boolean.parseBoolean(answer[0]);
             Maintenance.setEnabled(this, next);
             it.raw = String.valueOf(next);
-            if (next) showQrDialog();
+            if (next) QrDialog.show(this);   // the QR is the point of the switch
             return it.raw;
         };
         return it;
-    }
-
-    /** The pairing URL on a white panel, big enough for a phone camera across the room. */
-    private void showQrDialog() {
-        String url = Maintenance.url(this);
-        if (url == null) {
-            Toast.makeText(this, R.string.maint_not_on, Toast.LENGTH_LONG).show();
-            return;
-        }
-        Bitmap qr = qrBitmap(url, (int) (8 * getResources().getDisplayMetrics().density));
-        TextView urlView = new TextView(this);
-        urlView.setText(url);
-        urlView.setTextIsSelectable(false);
-        urlView.setGravity(android.view.Gravity.CENTER);
-        urlView.setTypeface(android.graphics.Typeface.MONOSPACE);
-        urlView.setTextSize(16);
-
-        TextView tokenView = new TextView(this);
-        tokenView.setText(getString(R.string.maint_token_label, Maintenance.token(this)));
-        tokenView.setGravity(android.view.Gravity.CENTER);
-        tokenView.setTextSize(13);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad, pad, pad);
-        box.setGravity(android.view.Gravity.CENTER);
-
-        int quiet = 4 * 8;   // white frame around the code: the quiet zone the camera needs
-        ImageView image = new ImageView(this);
-        image.setImageBitmap(qr);
-        image.setBackground(new android.graphics.drawable.ColorDrawable(Color.WHITE));
-        image.setPadding(quiet, quiet, quiet, quiet);
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        ip.bottomMargin = pad / 2;
-        box.addView(image, ip);
-        box.addView(urlView);
-        box.addView(tokenView);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.maint_qr_title)
-                .setView(box)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    private Bitmap qrBitmap(String text, int modulePx) {
-        QrCode code = QrCode.encode(text, QrCode.MEDIUM);
-        boolean[][] modules = code.modules();
-        int m = code.size();
-        Bitmap bmp = Bitmap.createBitmap(m * modulePx, m * modulePx, Bitmap.Config.RGB_565);
-        bmp.eraseColor(Color.WHITE);
-        Canvas canvas = new Canvas(bmp);
-        Paint paint = new Paint();
-        paint.setColor(Color.BLACK);
-        for (int y = 0; y < m; y++)
-            for (int x = 0; x < m; x++)
-                if (modules[y][x])
-                    canvas.drawRect(x * modulePx, y * modulePx,
-                            (x + 1) * modulePx, (y + 1) * modulePx, paint);
-        return bmp;
     }
 
     // ---------- what the rows do ----------
