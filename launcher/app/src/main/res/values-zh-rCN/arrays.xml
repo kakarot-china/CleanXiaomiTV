@@ -18,6 +18,19 @@
         <item>12 法国</item>
         <item>13 土耳其</item>
     </string-array>
+    <!-- 与 values/ 的 weather_places 同序（第 0 项须保持 "none"：存空值的暗号）。选中的名字会原样
+         存进 config.json 的 weather_place，桌面上方天气照原样显示——所以选中文，桌面上就是中文，
+         和手机维护页写下的值一致。 -->
+    <string-array name="weather_places">
+        <item>none</item>
+        <item>西安</item>
+        <item>北京</item>
+        <item>上海</item>
+        <item>广州</item>
+        <item>深圳</item>
+        <item>成都</item>
+        <item>杭州</item>
+    </string-array>
     <!-- 修改历史里 config.json 各键的中文叫法；"键|名称"。 -->
     <string-array name="config_key_labels">
         <item>home_photo|背景每日图</item>

@@ -69,8 +69,10 @@
     </string-array>
 
     <!-- "none" stands for no weather line: an empty <item> upsets some aapt builds, and coordinates
-         an owner can pick mean no typing them in, which a TV has no keyboard for. -->
-    <string-array name="weather_places" translatable="false">
+         an owner can pick mean no typing them in, which a TV has no keyboard for. The names are what
+         the picker shows AND what it stores as weather_place — the home screen prints that verbatim —
+         so the names follow the locale: zh-rCN carries the Chinese ones, like the phone page's list. -->
+    <string-array name="weather_places">
         <item>none</item>
         <item>Xi\'an</item>
         <item>Beijing</item>

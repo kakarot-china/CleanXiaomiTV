@@ -92,7 +92,13 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    /** Left and Right move between the two columns; everything else is the columns' own business. */
+    /**
+     * Left and Right move between the two columns. Up and Down stay inside the column they are in:
+     * at the edge of a list that fits the screen, Android's own focus search flings the focus out —
+     * from the last row of most categories it used to land on the left column (the screensaver list,
+     * tall enough to scroll, was the only one that kept the focus to itself). So the key is swallowed
+     * there and the focus stays put; everything else is the columns' own business.
+     */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
@@ -108,8 +114,24 @@ public final class SettingsActivity extends Activity {
                 (target != null ? target : rowList).requestFocus();
                 return true;
             }
+            if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP
+                    || event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN) {
+                RecyclerView column = null;
+                if (inRows) column = rowList;
+                else if (focused != null && isDescendant(catList, focused)) column = catList;
+                if (column != null && atEdge(column, focused, event.getKeyCode())) return true;
+            }
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    /** True when `focused` is the first item (for Up) or the last one (for Down) of `list`. */
+    private static boolean atEdge(RecyclerView list, View focused, int keyCode) {
+        View item = list.findContainingItemView(focused);
+        int position = item == null ? RecyclerView.NO_POSITION : list.getChildAdapterPosition(item);
+        if (position == RecyclerView.NO_POSITION) return false;
+        boolean down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
+        return down ? position == list.getAdapter().getItemCount() - 1 : position == 0;
     }
 
     private static boolean isDescendant(ViewGroup parent, View child) {
