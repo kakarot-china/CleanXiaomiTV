@@ -1,21 +1,9 @@
 "use strict";
-/* The phone side of the maintenance service: the same work TvInstaller does from the PC,
- * talking straight to the launcher over Wi-Fi. Token comes from the QR code's ?t= and stays
- * in localStorage; every /api call carries it in the X-Token header. */
+/* The browser side of the maintenance service: the same work TvInstaller does from the PC,
+ * talking straight to the launcher over Wi-Fi on the local network (no pairing token). */
 
 const $ = id => document.getElementById(id);
 const API = "";
-
-let TOKEN = localStorage.getItem("maint_token") || "";
-{
-  const t = new URLSearchParams(location.search).get("t");
-  if (t) {
-    TOKEN = t;
-    localStorage.setItem("maint_token", t);
-    history.replaceState(null, "", location.pathname);   // keep it out of the address bar
-  }
-}
-if (!TOKEN) TOKEN = prompt("输入电视上显示的配对码") || "";
 
 let APPS = [];
 let CFG = null;          // config.json as it stands on the TV
@@ -30,18 +18,7 @@ function toast(msg, ms = 2600) {
 }
 
 async function api(path, opts = {}) {
-  opts.headers = Object.assign({ "X-Token": TOKEN }, opts.headers || {});
   const r = await fetch(API + path, opts);
-  if (r.status === 401 && !opts._retried) {
-    // 电视重装过或配对码换了：弃掉旧码，让用户重输一次。
-    localStorage.removeItem("maint_token");
-    const t = prompt("配对码不匹配，请输入电视上显示的配对码");
-    if (t) {
-      TOKEN = t;
-      localStorage.setItem("maint_token", t);
-      return api(path, Object.assign({}, opts, { _retried: true }));
-    }
-  }
   const body = await r.json().catch(() => ({}));
   if (!r.ok || body.ok === false) throw new Error(body.error || "HTTP " + r.status);
   return body;
@@ -89,7 +66,7 @@ function appRow(a) {
   if (a.launchable) btns.push(`<button data-act="open">打开</button>`);
   if (!a.protected) btns.push(`<button data-act="un" class="un">卸载</button>`);
   return `<div class="row" data-pkg="${a.package}">
-    <img class="ic" loading="lazy" src="/api/icon/${a.package}?t=${TOKEN}" onerror="this.remove()">
+    <img class="ic" loading="lazy" src="/api/icon/${a.package}" onerror="this.remove()">
     <div class="info"><div class="name">${esc(a.label || a.package)}${tags}</div>
       <div class="sub">${esc(a.package)}${a.version ? " · " + esc(a.version) : ""}</div></div>
     ${btns.join("")}</div>`;
@@ -175,25 +152,30 @@ async function uploadApk(file) {
     <div class="bar"><i></i></div><div class="msg">上传中…</div>`;
   $("uploads").prepend(box);
   const bar = box.querySelector(".bar i"), pc = box.querySelector(".pc"), msg = box.querySelector(".msg");
-  const baseline = await resultBaseline();
-  await new Promise((res, rej) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", API + "/install?name=" + encodeURIComponent(file.name));
-    xhr.setRequestHeader("X-Token", TOKEN);
-    xhr.upload.onprogress = e => {
-      const p = e.lengthComputable ? Math.round(e.loaded / e.total * 100) : 0;
-      bar.style.width = p + "%"; pc.textContent = p + "%";
-    };
-    xhr.onload = () => xhr.status === 200 ? res() : rej(Error(explain(xhr)));
-    xhr.onerror = () => rej(Error("网络错误"));
-    xhr.send(file);
-  });
-  msg.textContent = "电视上弹出安装确认后，用遥控器选「安装」…";
-  const r = await waitResult("install", baseline);
-  box.classList.add(r.state === "success" ? "ok" : "bad");
-  bar.style.width = "100%";
-  msg.textContent = r.state === "success" ? "安装成功" : "失败：" + hintInstall(r.message);
-  loadApps();
+  try {
+    const baseline = await resultBaseline();
+    await new Promise((res, rej) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", API + "/api/install?name=" + encodeURIComponent(file.name));
+      xhr.upload.onprogress = e => {
+        const p = e.lengthComputable ? Math.round(e.loaded / e.total * 100) : 0;
+        bar.style.width = p + "%"; pc.textContent = p + "%";
+      };
+      xhr.onload = () => xhr.status === 200 ? res() : rej(Error(explain(xhr)));
+      xhr.onerror = () => rej(Error("网络错误"));
+      xhr.send(file);
+    });
+    msg.textContent = "电视上弹出安装确认后，用遥控器选「安装」…";
+    const r = await waitResult("install", baseline);
+    box.classList.add(r.state === "success" ? "ok" : "bad");
+    bar.style.width = "100%";
+    msg.textContent = r.state === "success" ? "安装成功" : "失败：" + hintInstall(r.message);
+    loadApps();
+  } catch (e) {
+    box.classList.add("bad");
+    msg.textContent = "失败：" + e.message;
+    throw e;
+  }
 }
 
 /* pm install 的常见失败码 → 中文（与 TvInstaller 同一份对照）。 */

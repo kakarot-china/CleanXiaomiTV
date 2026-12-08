@@ -16,13 +16,13 @@ import java.util.Enumeration;
 
 /**
  * The phone-facing maintenance service: a tiny HTTP server inside the launcher process (see
- * SimpleHttp and MaintenanceApi) that lets a phone browser install APKs, manage apps and edit
+ * SimpleHttp and MaintenanceApi) that lets a LAN browser install APKs, manage apps and edit
  * config.json over Wi-Fi — the same work TvInstaller does over adb, without adb.
  *
- * The switch lives in SharedPreferences (it is operational state, not a theme value), the token
- * is generated once and paired into the URL the settings screen shows as a QR code, and the
+ * The switch lives in SharedPreferences (it is operational state, not a theme value), and the
  * server threads are daemons: the launcher can always die and come back as the home screen, and
- * {@link #ensureStarted} brings the server with it. No adb is involved anywhere.
+ * {@link #ensureStarted} brings the server with it. No adb or pairing token is involved anywhere;
+ * installs and uninstalls still require remote confirmation on the TV screen.
  */
 public final class Maintenance {
     private static final String TAG = "TvHome.Maintenance";
@@ -32,7 +32,6 @@ public final class Maintenance {
 
     private static final String PREFS = "maintenance";
     private static final String KEY_ENABLED = "enabled";
-    private static final String KEY_TOKEN = "token";
 
     private static volatile SimpleHttp server;
     /** Hears the system's PACKAGE_ADDED/REMOVED verdicts for the phone page's install/uninstall. */
@@ -56,17 +55,10 @@ public final class Maintenance {
     public static void setEnabled(Context ctx, boolean on) {
         prefs(ctx).edit().putBoolean(KEY_ENABLED, on).apply();
         if (on) {
-            if (token(ctx) == null) prefs(ctx).edit().putString(KEY_TOKEN, newToken()).apply();
             start(ctx.getApplicationContext());
         } else {
             stop();
         }
-    }
-
-    /** The pairing token, or null before the first enable. */
-    static String token(Context ctx) {
-        String t = prefs(ctx).getString(KEY_TOKEN, null);
-        return t == null || t.isEmpty() ? null : t;
     }
 
     /** The best guess at the TV's LAN address, or null when there is none. */
@@ -90,10 +82,14 @@ public final class Maintenance {
         return fallback;
     }
 
-    /** The URL the phone opens, or null when the network or the switch is not there yet. */
+    /** The URL the browser opens, or null when the switch is off or there is no network address. */
     static String url(Context ctx) {
-        String ip = address(), t = token(ctx);
-        return ip == null || t == null ? null : "http://" + ip + ":" + PORT + "/?t=" + t;
+        return isEnabled(ctx) ? formatUrl(address()) : null;
+    }
+
+    /** Pure formatter (tested on the JVM without Android networking). */
+    static String formatUrl(String ip) {
+        return ip == null || ip.isEmpty() ? null : "http://" + ip + ":" + PORT + "/";
     }
 
     /** The last install/uninstall event the result receiver saw, as a JSON object (or null). */
@@ -162,13 +158,6 @@ public final class Maintenance {
 
     private static SharedPreferences prefs(Context ctx) {
         return ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
-
-    private static String newToken() {
-        java.security.SecureRandom r = new java.security.SecureRandom();
-        StringBuilder b = new StringBuilder(12);
-        for (int i = 0; i < 12; i++) b.append("0123456789abcdef".charAt(r.nextInt(16)));
-        return b.toString();
     }
 
     /** Kills the process the way SettingsActivity.restartHome does; the response is already out. */

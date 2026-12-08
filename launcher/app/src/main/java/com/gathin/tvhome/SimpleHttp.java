@@ -74,6 +74,7 @@ final class SimpleHttp {
         private final Map<String, String> headers;
         private final InputStream body;
         final long contentLength;
+        private long bodyRead;
 
         Req(String method, String path, Map<String, String> params, Map<String, String> headers,
             InputStream body, long contentLength) {
@@ -89,18 +90,22 @@ final class SimpleHttp {
             return headers.get(name.toLowerCase(Locale.US));
         }
 
+        long unreadBodyBytes() {
+            return Math.max(0, contentLength - bodyRead);
+        }
+
         /** Reads the whole body into memory; refuse anything above `max` without buffering it. */
         byte[] readBody(long max) throws IOException {
             if (contentLength > max) throw new IOException("body too large: " + contentLength);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            copy(body, out, contentLength, 64 * 1024);
+            copy(out, contentLength, 64 * 1024);
             return out.toByteArray();
         }
 
         /** Streams the body into `out`; refuses to read more than `max` bytes. */
         void streamBody(OutputStream out, long max) throws IOException {
             if (contentLength > max) throw new IOException("body too large: " + contentLength);
-            copy(body, out, contentLength, 64 * 1024);
+            copy(out, contentLength, 64 * 1024);
         }
 
         /**
@@ -108,13 +113,14 @@ final class SimpleHttp {
          * and then hold the connection open for the response, so an extra read would block for
          * the socket timeout and kill the exchange.
          */
-        private static void copy(InputStream in, OutputStream out, long length, int buffer)
+        private void copy(OutputStream out, long length, int buffer)
                 throws IOException {
             byte[] buf = new byte[(int) Math.min(length == 0 ? 1 : length, buffer)];
             for (long left = length; left > 0; ) {
-                int n = in.read(buf, 0, (int) Math.min(buf.length, left));
+                int n = body.read(buf, 0, (int) Math.min(buf.length, left));
                 if (n < 0) throw new IOException("body shorter than its Content-Length");
                 out.write(buf, 0, n);
+                bodyRead += n;
                 left -= n;
             }
         }
@@ -243,8 +249,34 @@ final class SimpleHttp {
             }
             if (resp == null) resp = Resp.json(500, "{\"ok\":false,\"error\":\"no response\"}");
             write(out, resp.status, resp.contentType, resp.body);
+            finishResponse(c, in, req.unreadBodyBytes());
         } catch (IOException broken) {
             // The phone hung up mid-request or mid-response; nothing to report a healthy page about.
+        }
+    }
+
+    /**
+     * Half-closes the write side and drains small unread request bodies so the OS sends a clean FIN
+     * instead of a TCP RST when a handler answers early (e.g. 403/404 before reading the body).
+     */
+    private static void finishResponse(Socket c, InputStream in, long unread) {
+        try {
+            c.shutdownOutput();
+            if (unread > 0 && unread <= 64 * 1024) {
+                c.setSoTimeout(500);
+                byte[] discard = new byte[(int) Math.min(unread, 8 * 1024)];
+                for (long left = unread; left > 0; ) {
+                    int n = in.read(discard, 0, (int) Math.min(discard.length, left));
+                    if (n < 0) break;
+                    left -= n;
+                }
+            } else if (in.available() > 0) {
+                byte[] discard = new byte[8 * 1024];
+                while (in.available() > 0 && in.read(discard) > 0) {
+                    // discard buffered bytes
+                }
+            }
+        } catch (IOException ignored) {
         }
     }
 

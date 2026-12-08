@@ -149,7 +149,6 @@
     <string name="maint_qr">Phone QR code</string>
     <string name="maint_qr_hint">Scan with the phone\'s camera, or type the address into its browser.</string>
     <string name="maint_qr_title">Open on the phone</string>
-    <string name="maint_token_label">Pairing token: %1$s</string>
     <string name="maint_not_on">Turn the maintenance service on first.</string>
     <string name="maint_turn_off">Turn off</string>
     <string name="maint_history">Change history</string>

@@ -35,10 +35,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * tool over adb, minus the shell-only ones: list, launch and uninstall apps; upload and install
  * an APK (the TV shows the system confirmation dialog); read, replace or reset config.json;
  * upload or delete the wallpaper; restart the home screen. Uninstalls and installs go through
- * the system UI with the remote, so nothing here needs a privileged permission.
+ * the system UI with the remote, so nothing here needs a privileged permission or pairing token.
  *
- * Every /api request must carry the pairing token (Maintenance), and anything shaped like a
- * package name is checked before it is ever resolved.
+ * Anything shaped like a package name is validated before it ever reaches the PackageManager.
  */
 final class MaintenanceApi implements SimpleHttp.Handler {
     private static final String TAG = "TvHome.MaintApi";
@@ -48,16 +47,38 @@ final class MaintenanceApi implements SimpleHttp.Handler {
 
     private static final long MAX_CONFIG = 64 * 1024;      // Config.read() caps the file at the same size
     private static final long MAX_WALLPAPER = 25 * 1024 * 1024;
-    private static final long MAX_APK = 1536 * 1024 * 1024;
+    private static final long MAX_APK = 1536L * 1024 * 1024;
 
     /** Never uninstallable from here: the system core, the TV's settings, any other home screen. */
     private static final Set<String> PROTECTED = new HashSet<>(List.of(
             "android", "com.android.systemui", "com.android.settings",
             "com.android.tv.settings", "com.xiaomi.mitv.settings"));
 
+    /** Contract between the HTTP route table and the TV-backed implementation; stubbed in JVM tests. */
+    interface Endpoints {
+        SimpleHttp.Resp asset(String name, String contentType);
+        SimpleHttp.Resp icon(String pkg);
+        SimpleHttp.Resp status() throws Exception;
+        SimpleHttp.Resp apps() throws Exception;
+        SimpleHttp.Resp launch(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp uninstall(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp install(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp lastResult();
+        SimpleHttp.Resp configGet() throws Exception;
+        SimpleHttp.Resp configPut(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp configReset();
+        SimpleHttp.Resp configHistory() throws Exception;
+        SimpleHttp.Resp configRestore(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp wallpaperPut(SimpleHttp.Req req) throws Exception;
+        SimpleHttp.Resp wallpaperDelete();
+        SimpleHttp.Resp restartHome();
+        SimpleHttp.Resp stopService();
+    }
+
     private final Context ctx;
     private final PackageManager pm;
     private final SettingsOverlay overlay;
+    private final MaintenanceRouter router;
 
     /** The apps answer, briefly cached: a full label pass over the package list costs ~0.1 s. */
     private final AtomicReference<Cached> appsCache = new AtomicReference<>();
@@ -67,6 +88,53 @@ final class MaintenanceApi implements SimpleHttp.Handler {
         pm = ctx.getPackageManager();
         overlay = new SettingsOverlay(ctx);
         overlay.source = "phone";
+        router = buildRouter(new Endpoints() {
+            @Override public SimpleHttp.Resp asset(String name, String type) { return MaintenanceApi.this.asset(name, type); }
+            @Override public SimpleHttp.Resp icon(String pkg) { return MaintenanceApi.this.icon(pkg); }
+            @Override public SimpleHttp.Resp status() throws Exception { return MaintenanceApi.this.status(); }
+            @Override public SimpleHttp.Resp apps() throws Exception { return MaintenanceApi.this.apps(); }
+            @Override public SimpleHttp.Resp launch(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.launch(req); }
+            @Override public SimpleHttp.Resp uninstall(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.uninstall(req); }
+            @Override public SimpleHttp.Resp install(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.install(req); }
+            @Override public SimpleHttp.Resp lastResult() { return MaintenanceApi.this.lastResult(); }
+            @Override public SimpleHttp.Resp configGet() throws Exception { return MaintenanceApi.this.configGet(); }
+            @Override public SimpleHttp.Resp configPut(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.configPut(req); }
+            @Override public SimpleHttp.Resp configReset() { return MaintenanceApi.this.configReset(); }
+            @Override public SimpleHttp.Resp configHistory() throws Exception { return MaintenanceApi.this.configHistory(); }
+            @Override public SimpleHttp.Resp configRestore(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.configRestore(req); }
+            @Override public SimpleHttp.Resp wallpaperPut(SimpleHttp.Req req) throws Exception { return MaintenanceApi.this.wallpaperPut(req); }
+            @Override public SimpleHttp.Resp wallpaperDelete() { return MaintenanceApi.this.wallpaperDelete(); }
+            @Override public SimpleHttp.Resp restartHome() {
+                return delayed(() -> Maintenance.restartHome(ctx), "{\"ok\":true,\"note\":\"home restarting\"}");
+            }
+            @Override public SimpleHttp.Resp stopService() {
+                return delayed(() -> Maintenance.setEnabled(ctx, false), "{\"ok\":true,\"note\":\"maintenance service stopping\"}");
+            }
+        });
+    }
+
+    /** Single source of truth for all maintenance HTTP routes; LAN access needs no pairing token. */
+    static MaintenanceRouter buildRouter(Endpoints ep) {
+        return new MaintenanceRouter()
+                .route("GET", "/", req -> ep.asset("web/index.html", "text/html; charset=utf-8"))
+                .route("GET", "/app.js", req -> ep.asset("web/app.js", "application/javascript; charset=utf-8"))
+                .route("GET", "/style.css", req -> ep.asset("web/style.css", "text/css; charset=utf-8"))
+                .prefix("GET", "/api/icon/", (req, pkg) -> ep.icon(pkg))
+                .route("GET", "/api/status", req -> ep.status())
+                .route("GET", "/api/apps", req -> ep.apps())
+                .route("POST", "/api/apps/launch", ep::launch)
+                .route("POST", "/api/apps/uninstall", ep::uninstall)
+                .route("PUT", "/api/install", ep::install)
+                .route("GET", "/api/install/last", req -> ep.lastResult())
+                .route("GET", "/api/config", req -> ep.configGet())
+                .route("PUT", "/api/config", ep::configPut)
+                .route("DELETE", "/api/config", req -> ep.configReset())
+                .route("GET", "/api/config/history", req -> ep.configHistory())
+                .route("POST", "/api/config/restore", ep::configRestore)
+                .route("PUT", "/api/wallpaper", ep::wallpaperPut)
+                .route("DELETE", "/api/wallpaper", req -> ep.wallpaperDelete())
+                .route("POST", "/api/home/restart", req -> ep.restartHome())
+                .route("POST", "/api/service/stop", req -> ep.stopService());
     }
 
     private static final class Cached {
@@ -81,42 +149,7 @@ final class MaintenanceApi implements SimpleHttp.Handler {
 
     @Override
     public SimpleHttp.Resp handle(SimpleHttp.Req req) throws Exception {
-        String path = req.path;
-        if (!path.startsWith("/api/")) return path.equals("/") ? asset("web/index.html", "text/html; charset=utf-8")
-                : path.equals("/app.js") ? asset("web/app.js", "application/javascript; charset=utf-8")
-                : path.equals("/style.css") ? asset("web/style.css", "text/css; charset=utf-8")
-                : SimpleHttp.Resp.json(404, "{\"ok\":false,\"error\":\"not found\"}");
-
-        // Icons come in through <img> tags, which cannot send headers; the token rides in the query.
-        if (req.method.equals("GET") && path.startsWith("/api/icon/"))
-            return icon(path.substring("/api/icon/".length()));
-
-        // The pairing token: wherever the QR code leads, everything under /api requires it.
-        String token = req.params.get("t");
-        if (token == null) token = req.header("x-token");
-        if (token == null || !token.equals(Maintenance.token(ctx)))
-            return SimpleHttp.Resp.json(401, "{\"ok\":false,\"error\":\"token mismatch\"}");
-
-        switch (req.method + " " + path) {
-            case "GET /api/status": return status();
-            case "GET /api/apps": return apps();
-            case "POST /api/apps/launch": return launch(req);
-            case "POST /api/apps/uninstall": return uninstall(req);
-            case "PUT /api/install": return install(req);
-            case "GET /api/install/last": return lastResult();
-            case "GET /api/config": return configGet();
-            case "PUT /api/config": return configPut(req);
-            case "DELETE /api/config": return configReset();
-            case "GET /api/config/history": return configHistory();
-            case "POST /api/config/restore": return configRestore(req);
-            case "PUT /api/wallpaper": return wallpaperPut(req);
-            case "DELETE /api/wallpaper": return wallpaperDelete();
-            case "POST /api/home/restart": return delayed(() -> Maintenance.restartHome(ctx),
-                    "{\"ok\":true,\"note\":\"home restarting\"}");
-            case "POST /api/service/stop": return delayed(() -> Maintenance.setEnabled(ctx, false),
-                    "{\"ok\":true,\"note\":\"maintenance service stopping\"}");
-            default: return SimpleHttp.Resp.json(404, "{\"ok\":false,\"error\":\"not found\"}");
-        }
+        return router.dispatch(req);
     }
 
     private interface Later {

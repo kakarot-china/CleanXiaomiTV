@@ -15,10 +15,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * The pairing QR for the maintenance service, shown the moment the service is switched on —
+ * The connection QR for the maintenance service, shown the moment the service is switched on —
  * from the theme settings screen or from the home screen's settings popup — and reachable again
  * from the Maintenance category. One white panel big enough for a phone camera across the room,
- * with the plain URL and token below for typing instead of scanning.
+ * with the plain URL below for typing instead of scanning.
  */
 final class QrDialog {
     private QrDialog() {
@@ -40,11 +40,6 @@ final class QrDialog {
         urlView.setTypeface(Typeface.MONOSPACE);
         urlView.setTextSize(16);
 
-        TextView tokenView = new TextView(activity);
-        tokenView.setText(activity.getString(R.string.maint_token_label, Maintenance.token(activity)));
-        tokenView.setGravity(Gravity.CENTER);
-        tokenView.setTextSize(13);
-
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (24 * activity.getResources().getDisplayMetrics().density);
@@ -61,7 +56,6 @@ final class QrDialog {
         ip.bottomMargin = pad / 2;
         box.addView(image, ip);
         box.addView(urlView);
-        box.addView(tokenView);
 
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.maint_qr_title)
