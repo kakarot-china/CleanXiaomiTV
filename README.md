@@ -84,14 +84,17 @@ Everything is in [`launcher/app/src/main/res/values/config.xml`](launcher/app/sr
 ## Maintain from a phone, without adb
 
 The launcher can host a small maintenance page itself: Settings → theme → **Maintenance** → turn the
-service on, and a QR code shows the address (`http://<tv-ip>:8355/?t=<token>`). Scanning it with a
-phone opens a page that installs APKs (the TV shows the system confirmation dialog for the remote),
-lists, launches and uninstalls apps, edits the same theme file the settings screen writes, uploads
-or deletes the wallpaper, and applies changes in place — the home screen reloads without a restart,
-and every change is snapshotted into a restorable change history (see the Maintenance category).
-Everything under `/api` requires the token from the QR code; the service is off until switched on,
-and dies with the launcher process it lives in. What it deliberately cannot do is the shell-only work — per-user uninstalling of system apps,
-`pm clear`, restoring uninstalled system apps — which stays with adb and the debloat scripts.
+service on, and a QR code shows the address (`http://<tv-ip>:8355/`). Scanning it with a phone (or
+opening the URL from any browser on the LAN) opens a page that installs APKs (the TV shows the
+system confirmation dialog for the remote), lists, launches and uninstalls apps, edits the same
+theme file the settings screen writes, uploads or deletes the wallpaper, and applies changes in
+place — the home screen reloads without a restart, and every change is snapshotted into a
+restorable change history (see the Maintenance category). LAN access requires no pairing token; the
+service is off until switched on, and dies with the launcher process it lives in. What it
+deliberately cannot do is the shell-only work — per-user uninstalling of system apps, `pm clear`,
+restoring uninstalled system apps — which stays with adb and the debloat scripts.
+
+See [`docs/tv-apps.md`](docs/tv-apps.md) for companion TV app links (e.g. TVBox).
 
 ## Undo
 
